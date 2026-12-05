@@ -1,4 +1,4 @@
-FROM php:8.1-apache
+FROM php:8.6-apache
 
 # Set PHP configuration for better compatibility
 RUN echo "memory_limit = 256M" >> /usr/local/etc/php/php.ini

@@ -8,7 +8,7 @@ require_once __DIR__ . "/../vendor/autoload.php";
 require_once __DIR__ . "/config.php";
 
 // Create a simple "default" Doctrine ORM configuration for Annotations
-$config = Setup::createAnnotationMetadataConfiguration(array(__DIR__."/model"));
+$config = Setup::createAnnotationMetadataConfiguration(array(__DIR__."/model"), true);
 $config->setAutoGenerateProxyClasses(AbstractProxyFactory::AUTOGENERATE_NEVER);
 $config->setProxyDir(__DIR__ . '/proxies');
 
@@ -90,7 +90,7 @@ class ControllerBase
     // Create a safe token from name, password and salt
     $token = crypt($name . $password, '$1$ScrumSalt');
     $fragments = explode('$', $token);
-    $hash = $fragments[sizeof($fragments) - 1];
+    $hash = $fragments[count($fragments) - 1];
     // Bas64 contains weird characters, so use HEX instead
     $hash = bin2hex(base64_decode($hash));
     return $hash;

@@ -19,7 +19,7 @@ services:
         restart: unless-stopped
 
     db:
-        image: mysql:8.0.16
+        image: mysql:8.0.33
         command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci','--default-authentication-plugin=mysql_native_password']
         ports:
             - "3306:3306"
@@ -33,7 +33,7 @@ services:
         restart: unless-stopped
 
     phpmyadmin:
-        image: phpmyadmin/phpmyadmin:4.8
+        image: phpmyadmin/phpmyadmin:5.2
         links:
             - db:db
         ports:

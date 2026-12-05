@@ -8,7 +8,7 @@ cd /var/www/html
 
 echo "Waiting for database service: checking database '${MYSQL_CHECK_DATABASE}'..."
 
-ROWS=$(mysql -h ${MYSQL_HOST} -uroot -p${MYSQL_ROOT_PASSWORD} ${MYSQL_CHECK_DATABASE} -e "${MYSQL_CHECK_TABLE}"| grep -v ERROR | wc -l)
+ROWS=$(mysql -h ${MYSQL_HOST} -uroot -p${MYSQL_ROOT_PASSWORD} ${MYSQL_CHECK_DATABASE} -e "${MYSQL_CHECK_TABLE}" 2>/dev/null | grep -v ERROR | wc -l)
 ROWS="${ROWS:-0}"
 
 while [ $ROWS -eq 0 ]
@@ -18,12 +18,12 @@ do
     echo "Waiting for database connection... ($COUNT_LOOPS/$MAX_LOOPS)"
     sleep ${WAIT_TIME}
 
-    ROWS=$(mysql -h db -uroot -p${MYSQL_ROOT_PASSWORD} ${MYSQL_CHECK_DATABASE} -e "${MYSQL_CHECK_TABLE}"| grep -v ERROR | wc -l)
+    ROWS=$(mysql -h db -uroot -p${MYSQL_ROOT_PASSWORD} ${MYSQL_CHECK_DATABASE} -e "${MYSQL_CHECK_TABLE}" 2>/dev/null | grep -v ERROR | wc -l)
     ROWS="${ROWS:-0}"
 
     if [ $COUNT_LOOPS -gt $MAX_LOOPS ]; then
         # loop limit reached
-        echo "No database connection etablished. Abort."
+        echo "No database connection established. Abort."
         exit 1
     fi
 done
@@ -37,8 +37,9 @@ if [ ! -e $CONTAINER_ALREADY_STARTED ]; then
     echo "Container started first time. Initializing Scrumonline..."
     # wait 
     composer install
-    ./vendor/bin/doctrine orm:generate-proxies
-    ./vendor/bin/doctrine orm:schema-tool:create
+    # Use modern Doctrine commands for PHP 8.1+ compatibility
+    php vendor/bin/doctrine orm:generate-proxies
+    php vendor/bin/doctrine orm:schema-tool:create
 fi
 
 echo "Starting web service..."

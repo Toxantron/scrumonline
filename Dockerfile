@@ -1,4 +1,12 @@
-FROM php:7.4-apache
+FROM php:8.1-apache
+
+# Set PHP configuration for better compatibility
+RUN echo "memory_limit = 256M" >> /usr/local/etc/php/php.ini
+RUN echo "upload_max_filesize = 64M" >> /usr/local/etc/php/php.ini
+RUN echo "post_max_size = 64M" >> /usr/local/etc/php/php.ini
+RUN echo "max_execution_time = 300" >> /usr/local/etc/php/php.ini
+RUN echo "display_errors = Off" >> /usr/local/etc/php/php.ini
+RUN echo "log_errors = On" >> /usr/local/etc/php/php.ini
 
 # propagate environment vars from .env file
 ENV MYSQL_HOST $MYSQL_HOST \
@@ -11,7 +19,7 @@ ENV MYSQL_HOST $MYSQL_HOST \
 
 # update existing packages / install required packages / cleanup
 RUN apt-get -y update \
-    && apt-get -y install zip default-mysql-client\
+    && apt-get -y install zip default-mysql-client \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/* \
     && a2enmod rewrite \
@@ -19,6 +27,9 @@ RUN apt-get -y update \
 
 # Install database connection extensions
 RUN docker-php-ext-install mysqli pdo_mysql
+
+# Install additional PHP extensions needed for modern PHP compatibility
+RUN docker-php-ext-install pcntl
 
 #  create vhost
 RUN printf "\n\
@@ -30,8 +41,8 @@ RUN printf "\n\
            Require all granted  \n\
         </Directory> \n\
  \n\
-        ErrorLog ${APACHE_LOG_DIR}/error.log \n\
-        CustomLog ${APACHE_LOG_DIR}/access.log combined \n\
+        ErrorLog \${APACHE_LOG_DIR}/error.log \n\
+        CustomLog \${APACHE_LOG_DIR}/access.log combined \n\
 </VirtualHost> \n\
 " > /etc/apache2/sites-enabled/000-default.conf
 

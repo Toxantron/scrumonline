@@ -27,7 +27,7 @@ class AverageAttempts implements IStatistic
     foreach($attempts as $pollAttempts) {
       $total += $pollAttempts;
     }
-    return $total / sizeof($attempts);
+    return $total / count($attempts);
   }
 }
 

@@ -18,7 +18,7 @@ do
     echo "Waiting for database connection... ($COUNT_LOOPS/$MAX_LOOPS)"
     sleep ${WAIT_TIME}
 
-    ROWS=$(mysql -h db -uroot -p${MYSQL_ROOT_PASSWORD} ${MYSQL_CHECK_DATABASE} -e "${MYSQL_CHECK_TABLE}" 2>/dev/null | grep -v ERROR | wc -l)
+    ROWS=$(mysql -h ${MYSQL_HOST} -uroot -p${MYSQL_ROOT_PASSWORD} ${MYSQL_CHECK_DATABASE} -e "${MYSQL_CHECK_TABLE}" 2>/dev/null | grep -v ERROR | wc -l)
     ROWS="${ROWS:-0}"
 
     if [ $COUNT_LOOPS -gt $MAX_LOOPS ]; then

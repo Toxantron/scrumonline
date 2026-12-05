@@ -1,6 +1,6 @@
 {
     "require": {
-        "php": "^8.1",
+        "php": "^8.6",
         "doctrine/orm": "^2.15.2",
         "symfony/yaml": "^6.4",
         "guzzlehttp/guzzle": "^7.8"

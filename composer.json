@@ -1,8 +1,9 @@
 {
     "require": {
-        "doctrine/orm": "^2.15",
-        "symfony/yaml": "^5.0",
-        "guzzlehttp/guzzle": "^7.0"
+        "php": "^8.1",
+        "doctrine/orm": "^2.15.2",
+        "symfony/yaml": "^6.4",
+        "guzzlehttp/guzzle": "^7.8"
     },
     "autoload": {
         "psr-0": {"": "src/"}

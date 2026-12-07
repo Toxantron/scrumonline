@@ -1,0 +1,12 @@
+# Normalize all text files to LF, in the repository and in the working tree.
+# Prevents CRLF breakage in the Linux container: /bin/sh treats a trailing CR
+# as part of a token, e.g. `[ "0\r" -eq 0 ]` fails with "Illegal number".
+* text=auto eol=lf
+
+# Shell scripts must never carry CR.
+*.sh text eol=lf
+
+# Windows-only script formats keep CRLF: cmd.exe parses batch files by byte
+# offset, so LF-only files can break `goto :label` / `call :label`.
+*.bat text eol=crlf
+*.cmd text eol=crlf

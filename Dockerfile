@@ -81,5 +81,7 @@ RUN composer install
 #RUN ./vendor/bin/doctrine orm:schema-tool:create
 
 # execute entrypoint
-RUN chmod +x /var/www/html/entrypoint.sh
+# strip CR so a CRLF checkout (Windows, core.autocrlf=true) still runs under sh
+RUN sed -i 's/\r$//' /var/www/html/entrypoint.sh \
+    && chmod +x /var/www/html/entrypoint.sh
 CMD ["/var/www/html/entrypoint.sh"]

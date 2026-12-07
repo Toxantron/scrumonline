@@ -22,6 +22,18 @@ This document outlines the minimal migration plan to keep the ScrumOnline applic
 
 ### Phase 1: Security & Compatibility (Weeks 1-2)
 
+**Status: completed (December 2026).** PHP 8.6, MySQL 8.0 and all composer
+dependencies are up to date and the DevOps container stack is running. On top
+of that the backend was hardened: whitelisted API routing with JSON error
+responses, HMAC-SHA256 session tokens with constant-time comparison and a
+configurable salt, `SameSite`/`Secure` cookie flags (CSRF mitigation for the
+cookie based API), input validation for all write endpoints, SSRF hardening
+of the JIRA proxy, XSS escaping of the member name cookie, baseline security
+headers, and PHP 8 compatibility guards in the statistics plugins.
+Remaining follow-ups for Phase 2: a real Content-Security-Policy and token
+based CSRF protection together with the AngularJS update, and replacing the
+outdated CDN builds (jQuery 2.2.4, AngularJS 1.6.4).
+
 #### PHP Upgrade
 - Upgrade from PHP 7.x to PHP 8.5 or 8.6 (minimal changes required)
 - Update configuration files for PHP 8.5/8.6 compatibility

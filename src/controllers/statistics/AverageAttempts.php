@@ -22,6 +22,10 @@ class AverageAttempts implements IStatistic
       }
     }
     
+    // No polls -> no average (division by zero is fatal in PHP 8)
+    if (count($attempts) == 0)
+      return 0;
+
     // Calculate average
     $total = 0;
     foreach($attempts as $pollAttempts) {

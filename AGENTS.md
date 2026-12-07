@@ -10,6 +10,43 @@ ScrumOnline provides a collaborative planning poker experience with two main use
 
 The application features a responsive web interface built with AngularJS and communicates with a PHP backend via a RESTful API.
 
+## Commit Conventions
+
+This repository follows [Conventional Commits](https://www.conventionalcommits.org/). Every commit message must use:
+
+```
+<type>(<scope>): <subject>
+
+<body>
+
+<footer>
+```
+
+- **Types**: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`
+- **Scope** is optional, but use it when it narrows the change: `fix(docker)`, `docs(api)`, `chore(composer)`
+- **Subject**: imperative mood ("add", not "added"), lowercase, no trailing period, 72 characters max
+- **Body**: explain *what* and *why*, not *how* — the diff already shows how. Wrap at 72 characters
+- **Footer**: `BREAKING CHANGE: <description>` for incompatible changes; reference issues with `Refs: #123`
+
+Examples taken from this history:
+
+```
+feat: upgrade all dependencies
+chore: migrate php 8.1x
+fix(docker): keep the database gate schema-free and TLS-agnostic
+```
+
+Keep one logical change per commit. Do not mix formatting churn or dependency
+bumps with behavioural changes.
+
+## File Conventions
+
+Tracked files use LF line endings, enforced by `.gitattributes`. Never commit
+CRLF: a surviving `\r` becomes part of the token inside the container, which
+previously broke `entrypoint.sh` under `/bin/sh` (`[ "0\r" -eq 0 ]` reports
+"Illegal number"). `.bat` and `.cmd` files are the only exceptions and keep
+CRLF for `cmd.exe`.
+
 ## Core Components
 
 ### 1. Session Management Agent

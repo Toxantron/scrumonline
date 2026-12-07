@@ -1,6 +1,6 @@
 <?php
 // bootstrap.php
-use Doctrine\ORM\Tools\Setup;
+use Doctrine\ORM\ORMSetup;
 use Doctrine\ORM\EntityManager;
 use Doctrine\Common\Proxy\AbstractProxyFactory;
 
@@ -8,7 +8,8 @@ require_once __DIR__ . "/../vendor/autoload.php";
 require_once __DIR__ . "/config.php";
 
 // Create a simple "default" Doctrine ORM configuration for Annotations
-$config = Setup::createAnnotationMetadataConfiguration(array(__DIR__."/model"), true);
+// (ORMSetup replaces the deprecated Doctrine\ORM\Tools\Setup class)
+$config = ORMSetup::createAnnotationMetadataConfiguration(array(__DIR__."/model"), true);
 $config->setAutoGenerateProxyClasses(AbstractProxyFactory::AUTOGENERATE_NEVER);
 $config->setProxyDir(__DIR__ . '/proxies');
 
@@ -84,16 +85,14 @@ class ControllerBase
     $this->entityManager->flush();
   }
 
-  // Create a crypto hash for a secret using the name as salt
+  // Create a crypto hash for a session or member token.
+  // Uses HMAC-SHA256 keyed with the application wide salt ($token_salt
+  // in config.php) instead of the legacy MD5 crypt scheme with a static
+  // salt, which was vulnerable to precomputed rainbow tables.
   protected function createHash($name, $password)
   {
-    // Create a safe token from name, password and salt
-    $token = crypt($name . $password, '$1$ScrumSalt');
-    $fragments = explode('$', $token);
-    $hash = $fragments[count($fragments) - 1];
-    // Bas64 contains weird characters, so use HEX instead
-    $hash = bin2hex(base64_decode($hash));
-    return $hash;
+    $salt = $GLOBALS['token_salt'] ?? 'scrumonline-default-salt';
+    return hash_hmac('sha256', $name . '|' . $password, $salt);
   }
 
   // The cookie name of the token for a given session
@@ -127,13 +126,13 @@ class ControllerBase
     if (!isset($_COOKIE[$tokenKey]))
       return false;
     
-    // Verify token
+    // Verify token (constant time comparison)
     $token = $_COOKIE[$tokenKey];
-    if ($token == $session->getToken())
+    if (hash_equals($session->getToken(), $token))
       return true;
 
     // Alternatively compare membertoken if sufficient
-    if ($memberName != null && $token == $this->createHash($memberName, $session->getToken()))
+    if ($memberName != null && hash_equals($this->createHash($memberName, $session->getToken()), $token))
       return true;
 
     // Token required but not provided

@@ -1,4 +1,8 @@
 <?php
+// Salt used to derive session and member tokens (HMAC-SHA256).
+// Set this to a unique random value for every deployment!
+$token_salt = "change-me-6f14e45fceea167a5a36deddabe59ac4";
+
 // database configuration parameters
 $conn = array(
     'dbname' => 'scrum_online',

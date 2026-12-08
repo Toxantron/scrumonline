@@ -6,3 +6,6 @@ import { initJoinForm } from '../components/join-session.js';
 export function initJoin() {
   initJoinForm();
 }
+
+// Bootstrap the page module when it is loaded
+initJoin();

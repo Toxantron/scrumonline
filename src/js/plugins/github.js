@@ -2,9 +2,8 @@
  * GitHub plugin for ScrumOnline
  */
 import { registerSource } from './registry.js';
-import { $(getConverter) from './lib/dom.js';
-import { renderMarkdown, setSafeHtml } from './lib/markdown.js';
-import { formatDate } from './lib/format.js';
+import { renderMarkdown, setSafeHtml } from '../lib/markdown.js';
+import { formatDate } from '../lib/format.js';
 
 /**
  * Initialize GitHub source

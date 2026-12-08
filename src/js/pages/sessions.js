@@ -1,5 +1,4 @@
-import { $(id), $$(selector), setText, setHidden, cloneTemplate } from '../lib/dom.js';
-import { debounce } from '../lib/format.js';
+import { setText, setHidden, cloneTemplate } from '../lib/dom.js';
 
 /**
  * Initialize the sessions page functionality
@@ -272,3 +271,6 @@ export function initSessions() {
   // Initialize on load
   loadSessions();
 }
+
+// Bootstrap the page module when it is loaded
+initSessions();

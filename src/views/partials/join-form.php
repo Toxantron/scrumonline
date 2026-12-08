@@ -4,23 +4,23 @@
     <label>Session id:</label>
     <div class="has-feedback">
       <input type="text" id="join-id" class="form-control" name="join-id" value="<?= htmlspecialchars($joinId ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="4711">
-      <span id="join-id-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" style="display: none;"></span>
+      <span id="join-id-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" hidden></span>
     </div>
   </div>
   <div class="form-group" id="join-name-group" ng-class="{'has-error': join.nameError}">
     <label>Your name:</label>
     <div class="has-feedback">
       <input type="text" id="join-name" class="form-control" name="join-name" value="<?= htmlspecialchars($_COOKIE['scrum_member_name'] ?? '', ENT_QUOTES, 'UTF-8') ?>" placeholder="John">
-      <span id="join-name-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" style="display: none;"></span>
+      <span id="join-name-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" hidden></span>
     </div>
   </div>
-  <div class="form-group" id="join-password-group" style="display: none;">
+  <div class="form-group" id="join-password-group" hidden>
     <label>Password:</label>
     <div class="has-feedback">
       <input type="password" id="join-password" class="form-control" name="join-password">
-      <span id="join-password-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" style="display: none;"></span>
+      <span id="join-password-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" hidden></span>
     </div>
   </div>
-  <div id="join-error" class="alert alert-danger" style="display: none;"></div>
+  <div id="join-error" class="alert alert-danger" hidden></div>
   <input type="submit" id="join-submit" class="btn btn-default" value="Join">
 </form>

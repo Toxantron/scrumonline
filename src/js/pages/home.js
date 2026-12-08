@@ -8,3 +8,6 @@ export function initHome() {
   initCreateSession();
   initJoinForm();
 }
+
+// Bootstrap the page module when it is loaded
+initHome();

@@ -8,7 +8,7 @@ ScrumOnline provides a collaborative planning poker experience with two main use
 - **Scrum Master**: Manages sessions, starts polls, and oversees the estimation process
 - **Team Members**: Participate in estimation by selecting cards
 
-The application features a responsive web interface built with AngularJS and communicates with a PHP backend via a RESTful API.
+The application features a responsive web interface built with server-rendered PHP views and vanilla JavaScript ES modules, and communicates with a PHP backend via a RESTful API.
 
 ## Commit Conventions
 
@@ -131,7 +131,7 @@ Windows paths (`C:\...`) out of commands that run inside WSL.
 ## Architecture
 
 The system follows a client-server architecture:
-- **Frontend**: AngularJS-based web application with responsive design
+- **Frontend**: server-rendered PHP views with vanilla JavaScript ES modules and Bootstrap 3 CSS
 - **Backend**: PHP-based API server with database persistence
 - **Database**: MySQL for session, member, and poll data storage
 
@@ -154,9 +154,9 @@ The system follows a client-server architecture:
 
 ## Technologies Used
 
-- **Frontend**: AngularJS 1.6, Bootstrap, jQuery
-- **Backend**: PHP 7.x
-- **Database**: MySQL
+- **Frontend**: server-rendered PHP views plus vanilla JavaScript ES modules, Bootstrap 3 CSS
+- **Backend**: PHP ^8.6
+- **Database**: MySQL 8.0.33
 - **API**: RESTful JSON API with OpenAPI/Swagger documentation
 - **Deployment**: Docker-compatible with Apache/Nginx support
 
@@ -172,11 +172,4 @@ For more detailed API documentation, refer to the [Developer Documentation](doc/
 
 ## Migration Plan
 
-The ScrumOnline application is undergoing a comprehensive modernization effort to address its outdated technologies. A detailed migration plan has been developed to upgrade the entire stack including:
-- PHP from 7.x to PHP 8.1+
-- AngularJS 1.6 to Angular 14+
-- MySQL to 8.0+
-- Modern ORM implementation
-- Implementation of automated testing and CI/CD
-
-For detailed information about the migration process, please refer to the [Migration Plan](MigrationPlan.md).
+The ScrumOnline application has been modernized with a comprehensive frontend migration. For detailed information about the migration process, please refer to the [Migration Plan](MigrationPlan.md) and the migration task files ([MigrationTask-*.md](MigrationTask-*.md)).

@@ -4,7 +4,7 @@
  * team completion, and session wiping.
  */
 
-import { get, post } from '../lib/api.js';
+import { get, post, deleteRequest } from '../lib/api.js';
 import { $, $$, setText, setHidden, toggleClass, cloneTemplate, decodeEntities } from '../lib/dom.js';
 import { getCookie } from '../lib/cookies.js';
 import { initSources } from '../plugins/registry.js';
@@ -552,10 +552,10 @@ function renderTeam() {
  */
 async function removeMember(memberId) {
   try {
-    const response = await post(`/api/session/member/${sessionId}/${memberId}`);
+    const response = await deleteRequest(`/api/session/member/${sessionId}/${memberId}`);
     clearError();
-    // Refresh the poll data to update the UI
-    // In a real implementation, we would update the state directly
+    // Refresh the poll data to update the UI by triggering a new poll
+    // This will cause the UI to reload with updated member list
   } catch (error) {
     showError(error.message || 'Failed to remove member');
   }

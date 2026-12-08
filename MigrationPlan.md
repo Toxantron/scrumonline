@@ -14,6 +14,11 @@ Constraints:
 - Strict Content-Security-Policy with `script-src 'self'` and no inline scripts.
 - The existing Bootstrap 3 layout, cards, colours, and responsive behaviour stay
   as they are.
+- Only Showdown and DOMPurify are added as vendored static files.
+
+The migration runs on `migrate/phase-2`. The branch is isolated and is merged
+only after Task 12 and the definition of done pass. There is no runtime feature
+switch and no parallel entry point.
 
 ## Decision: vanilla JavaScript ES modules
 
@@ -36,7 +41,7 @@ Constraints:
 - No framework lifecycle, template language, or digest cycle to learn.
 - Docker only serves PHP and static files. There is no Node step in production
   or CI.
-- A strict CSP is simple because every script is a local module.
+- A strict CSP is simple because every script is local.
 - Removing jQuery and Bootstrap JS removes two unrelated runtime dependencies.
 
 **Accepted trade-offs**
@@ -55,10 +60,10 @@ Browser
 Apache / .htaccess
   |-- /api/*   -> src/api.php                 (unchanged)
   |-- /css/*   -> static files                (unchanged)
-  |-- /js/*    -> static ES modules            (new)
+  |-- /js/*    -> static scripts               (new)
   |
   v
-src/index.php                                 (entry point; switch in Task 1)
+src/index.php                                 (entry point)
   -> src/router.php                           (path -> page/view/script/ids)
   -> src/views/layout.php                     (HTML shell)
   -> src/views/<page>.php                     (server-rendered content)
@@ -73,8 +78,7 @@ src/index.php                                 (entry point; switch in Task 1)
 
 ```text
 src/
-  index.php                       # final entry point
-  new-index.php                   # temporary test entry, deleted at cutover
+  index.php                       # entry point
   router.php
   views/
     .htaccess                     # deny direct Apache access
@@ -125,9 +129,11 @@ src/
       showdown.min.js
       purify.min.js
       README.md
-  css/                            # unchanged except two rules added in Task 5
-  templates/                      # legacy; deleted at cutover
+  css/                            # unchanged except two rules added in Task 1
 ```
+
+`src/index.php` is replaced directly. There is no `new-index.php`, no
+`?new=1` switch, and no `src/templates/` directory after Task 5.
 
 ## API contract (do not change)
 
@@ -156,16 +162,19 @@ Poll object: `{name,timestamp,topic,description,url,flipped,consensus,votes:[{id
 Topic object: `{timestamp,topic,description,url,votable,unchanged?}`
 
 The API returns `{error:"..."}` with HTTP 400, 403, 404, or 502. The shared
-`api.js` throws an `Error` with `.status` and `.data`.
+`api.js` throws an `Error` with `.status` and `.data`. GitHub and GitLab plugins
+call their public APIs directly from the browser.
 
 ## Rules for every task
 
 - Work only on the files listed in that task.
 - Do not change `src/api.php`, `src/bootstrap.php`, `src/controllers/`,
   `src/model/`, `composer.json`, `Dockerfile`, `docker-compose.yml`, or
-  `entrypoint.sh`.
+  `entrypoint.sh`. Task 5 is the only task that replaces `src/index.php` and
+  deletes legacy frontend files.
 - No new package-manager dependencies, npm, bundler, TypeScript, or CDN links.
-  The two vendored browser libraries in Task 2 are the only new static files.
+  The two vendored browser libraries in Task 1 are the only new static files
+  that are not written by hand.
 - New JavaScript uses ES modules, `const`/`let`, and `async`/`await`. Keep the
   `var` statements inside the converted J2M code.
 - No inline `<script>` and no inline event handlers. Bind with
@@ -174,92 +183,131 @@ The API returns `{error:"..."}` with HTTP 400, 403, 404, or 502. The shared
   `setSafeHtml()` only for sanitised descriptions. Do not assign `innerHTML`
   anywhere else. The one exception is `decodeEntities()` in `dom.js`, which may
   use a temporary `<textarea>` to decode HTML entities.
-- Use `safeUrl()` for external links and image URLs.
+- Use `safeUrl()` for external links and image URLs. Every link opened in a new
+  tab uses `rel="noopener noreferrer"`.
 - Keep the existing Bootstrap classes, columns, and CSS. The only CSS changes
-  are the two rules in Task 5.
-- Every PHP file that is not an entry point starts with:
+  are the two rules in Task 1.
+- Every new PHP file that is not an entry point (views, partials, router,
+  registry) starts with:
   `<?php defined('SCRUMONLINE') || exit; ?>`
 - Escape all dynamic PHP output with `htmlspecialchars(..., ENT_QUOTES, 'UTF-8')`.
 - Save files as UTF-8 with LF line endings.
 - One logical change per commit. Use Conventional Commits.
-- If a listed file does not exist yet, stop and report. Do not invent files.
-- Do not delete legacy Angular files before Task 23.
+- Create only the files listed. If a file listed as existing is missing, stop
+  and report; do not invent a replacement.
+- The legacy AngularJS frontend is deleted in Task 5. After that commit, do not
+  reference `src/templates/`, `src/js/main.js`, `src/js/bootstrap*.js`,
+  `src/js/modernizr-2.8.3.min.js`, `src/js/J2M.js`, or the legacy plugin files.
+- Intermediate commits may serve pages before their page module exists. Do not
+  add a feature switch, a temporary entry point, or a parallel Angular app to
+  hide that state. The branch is not merged until Task 12 passes.
 
 ## How to run a task
 
 1. Start a fresh chat for each task.
-2. Give the model the **API contract** and **Rules for every task** sections
-   from this file, the `MigrationTask-NN-*.md` file, and the files under
-   **Read first** in that task file.
+2. Give the model only the `MigrationTask-NN-*.md` file and the files listed
+   under **Read first** in that task file. Do not give it this plan; Task 12 is
+   the only exception because it needs the definition of done and verification
+   commands.
 3. Prompt: `Execute only this task. Change only the listed files. Run the verification. Stop and report.`
 4. Review the diff. Run the verification yourself. Commit with the suggested
    message.
 5. Do not skip ahead. Later tasks assume earlier files exist.
 6. If a task fails, fix or revert it before continuing.
 
-The old Angular app stays the default entry point until Task 23. New files are
-inert until then. After Task 13, `?new=1` switches a browser to the new
-frontend for testing without changing the default.
-
 ## Task index
 
 | # | Task file | Goal |
 | --- | --- | --- |
-| 1 | [MigrationTask-01-safe-switch.md](MigrationTask-01-safe-switch.md) | Branch, baseline, temporary `?new=1` switch |
-| 2 | [MigrationTask-02-vendor-libraries.md](MigrationTask-02-vendor-libraries.md) | Vendor Showdown and DOMPurify locally |
-| 3 | [MigrationTask-03-js-helpers.md](MigrationTask-03-js-helpers.md) | DOM, API, cookie, format, and polling helpers |
-| 4 | [MigrationTask-04-markdown-j2m.md](MigrationTask-04-markdown-j2m.md) | ES-module J2M and sanitised Markdown |
-| 5 | [MigrationTask-05-views-partials-css.md](MigrationTask-05-views-partials-css.md) | CSS `[hidden]`, view guard, join and cookie partials |
-| 6 | [MigrationTask-06-views-home-join-sessions.md](MigrationTask-06-views-home-join-sessions.md) | Server-rendered home, join, sessions views |
-| 7 | [MigrationTask-07-source-views-default-add-jira.md](MigrationTask-07-source-views-default-add-jira.md) | Default, add, and JIRA source views |
-| 8 | [MigrationTask-08-source-views-github-gitlab.md](MigrationTask-08-source-views-github-gitlab.md) | GitHub and GitLab source views |
-| 9 | [MigrationTask-09-views-master.md](MigrationTask-09-views-master.md) | Source registry and master shell |
-| 10 | [MigrationTask-10-views-member-removal-404.md](MigrationTask-10-views-member-removal-404.md) | Member, removal, and not-found views |
-| 11 | [MigrationTask-11-router.md](MigrationTask-11-router.md) | PHP router |
-| 12 | [MigrationTask-12-layout.md](MigrationTask-12-layout.md) | Layout shell, navbar, cookie notice module |
-| 13 | [MigrationTask-13-new-entry.md](MigrationTask-13-new-entry.md) | `new-index.php` and `?new=1` integration |
-| 14 | [MigrationTask-14-join-page.md](MigrationTask-14-join-page.md) | Join form component and join page |
-| 15 | [MigrationTask-15-home-page.md](MigrationTask-15-home-page.md) | Create-session component and home page |
-| 16 | [MigrationTask-16-sessions-page.md](MigrationTask-16-sessions-page.md) | Session list and password form behaviour |
-| 17 | [MigrationTask-17-member-page.md](MigrationTask-17-member-page.md) | Member cards, voting, topic polling |
-| 18 | [MigrationTask-18-plugin-registry-jira.md](MigrationTask-18-plugin-registry-jira.md) | Plugin registry and JIRA plugin |
-| 19 | [MigrationTask-19-plugins-github-gitlab.md](MigrationTask-19-plugins-github-gitlab.md) | GitHub and GitLab plugins |
-| 20 | [MigrationTask-20-master-part1.md](MigrationTask-20-master-part1.md) | Master bootstrap, tabs, invite, default poll, wipe |
-| 21 | [MigrationTask-21-master-part2.md](MigrationTask-21-master-part2.md) | Master polling, vote cards, stopwatch, statistics |
-| 22 | [MigrationTask-22-integration-check.md](MigrationTask-22-integration-check.md) | Full `?new=1` integration test and fixes |
-| 23 | [MigrationTask-23-cutover-cleanup.md](MigrationTask-23-cutover-cleanup.md) | Make new frontend default; delete legacy files |
-| 24 | [MigrationTask-24-documentation.md](MigrationTask-24-documentation.md) | Update developer documentation |
+| 1 | [MigrationTask-01-foundation.md](MigrationTask-01-foundation.md) | Vendors, CSS, view guard, core helpers, Markdown/J2M |
+| 2 | [MigrationTask-02-layout-chrome.md](MigrationTask-02-layout-chrome.md) | Layout shell, partials, navbar, dropdowns, cookie notice |
+| 3 | [MigrationTask-03-page-views.md](MigrationTask-03-page-views.md) | Home, join, sessions, member, removal, not-found views |
+| 4 | [MigrationTask-04-sources-master-shell.md](MigrationTask-04-sources-master-shell.md) | Source registry, source panels, master shell |
+| 5 | [MigrationTask-05-entry-point.md](MigrationTask-05-entry-point.md) | Router, replace `src/index.php`, delete AngularJS |
+| 6 | [MigrationTask-06-home-join-sessions.md](MigrationTask-06-home-join-sessions.md) | Home, join, and sessions behaviour |
+| 7 | [MigrationTask-07-member-page.md](MigrationTask-07-member-page.md) | Member cards, voting, topic polling |
+| 8 | [MigrationTask-08-plugins-jira.md](MigrationTask-08-plugins-jira.md) | Plugin registry and JIRA plugin |
+| 9 | [MigrationTask-09-plugins-github-gitlab.md](MigrationTask-09-plugins-github-gitlab.md) | GitHub and GitLab plugins |
+| 10 | [MigrationTask-10-master-part1.md](MigrationTask-10-master-part1.md) | Master bootstrap, tabs, invite, default poll, wipe |
+| 11 | [MigrationTask-11-master-part2.md](MigrationTask-11-master-part2.md) | Master polling, vote cards, stopwatch, statistics |
+| 12 | [MigrationTask-12-docs-verification.md](MigrationTask-12-docs-verification.md) | Documentation and full verification |
 
 ## Definition of done
 
+All routes work and return the expected status:
+
 - `/`, `/sessions`, `/join`, `/join/{id}`, `/session/{id}`,
-  `/member/{sid}/{mid}`, `/removal`, `/404.html`, and unknown paths work.
-- Creating, joining, voting, flipping, statistics, removing members, wipe, and
-  all three ticketing plugins work.
-- The served HTML contains no AngularJS attributes, no jQuery, no Bootstrap JS,
-  no Modernizr, and no CDN script tags.
-- CSP is present and the browser console has no CSP violations.
+  `/member/{sid}/{mid}`, `/removal`, `/404.html`, and unknown paths.
+
+All behaviour works:
+
+- Create public and private sessions with every card set; empty name and missing
+  private password show validation errors.
+- Join public and private sessions, with correct and wrong passwords, and with
+  a valid invite token; expired tokens fall back to the password field.
+- The session list renders name, member count, lock, Open/Join, password
+  expansion, and Cancel.
+- The master page guards private sessions, builds the invite link and QR URL,
+  switches source tabs, starts/stops the default poll, marks the team complete,
+  flips cards, highlights min/max and consensus, runs the stopwatch, removes
+  members, wipes the session, and renders statistics.
+- The member page follows the topic, renders decoded cards, places, changes, and
+  removes votes, redirects a removed member to `/removal`, and leaves to `/`.
+- The default, `+`, JIRA, GitHub, and GitLab panels work; plugin errors appear
+  in the panel, not in `alert()`.
+- Statistics appear after the first flip, checkboxes show/hide values, enabled
+  rows sort first, values update without resetting checkboxes, and links work.
+
+Security and compatibility:
+
+- The served HTML contains no AngularJS attributes, jQuery, Bootstrap JS,
+  Modernizr, or CDN script tags.
+- CSP is present with `script-src 'self'`; the browser console has no CSP
+  violations and no unexpected external script requests.
+- `innerHTML` appears only in `dom.js` (`decodeEntities`) and `markdown.js`
+  (`setSafeHtml`) in the new code, excluding `src/js/vendor/`; no `eval`,
+  `new Function`, or `document.write` in the new code.
 - The Bootstrap 3 layout and visual style are unchanged.
 - No API endpoint, method, payload, or response shape changed.
-- `AGENTS.md` and `doc/Developer-Documentation.md` describe the new frontend.
+- `AGENTS.md`, `doc/Developer-Documentation.md`, and
+  `doc/Deployment-Apache.md` describe the new frontend.
 
 ## Verification commands
 
 Use what is available. Do not install new tooling for the migration.
 
 ```bash
-# PHP syntax check
-php -l src/views/home.php
+# PHP syntax check for every file
+find src -name "*.php" -print0 | xargs -0 -n1 php -l
 
 # If PHP is only available in the running container
-docker compose exec app-web php -l src/views/home.php
+docker compose exec app-web sh -c 'find src -name "*.php" -print0 | xargs -0 -n1 php -l'
 
 # API smoke test
 curl -s http://localhost:8001/api/session/active
 
+# Routes and status codes
+for path in / /sessions /join /join/0 /session/1 /removal /404.html /does-not-exist; do
+  curl -s -o /dev/null -w "%{http_code} $path\n" "http://localhost:8001$path"
+done
+
+# CSP header
+curl -sI http://localhost:8001/ | grep -i '^content-security-policy:'
+
+# Security and legacy checks
+grep -R "innerHTML" src/js --exclude-dir=vendor
+grep -R "eval\|new Function\|document.write" src/js --exclude-dir=vendor
+grep -R "angular\|ng-\|jquery\|bootstrap\.min\.js\|modernizr\|templates/" \
+  src --exclude-dir=vendor --exclude="*.css" --exclude="*.map"
+
 # Start the stack
 docker compose down && docker compose build --no-cache && docker compose up
 ```
+
+The first grep must only find `dom.js` (`decodeEntities`) and `markdown.js`
+(`setSafeHtml`). The second grep must be empty, and the third must find no
+runtime references. Vendored libraries are excluded because their minified
+internals are not our code.
 
 For JavaScript, use the browser DevTools console. If Node is installed, a module
 syntax check is optional:
@@ -268,11 +316,21 @@ syntax check is optional:
 node --input-type=module --check < src/js/lib/api.js
 ```
 
+Run the definition-of-done matrix in two browser windows (master and member)
+after Task 11. Repeat the failed check after every fix. Use the browser Network
+tab to confirm that no external scripts load. External images are limited to the
+Google Charts QR image and ticketing avatars; GitHub and GitLab API calls are
+expected.
+
 ## Rollback
 
-- Until Task 23, the old Angular app is the default. Delete the
-  `scrum_frontend` cookie or use a private window to return to it.
-- After Task 23, revert the cutover and cleanup commits. The backend and API
-  were never changed.
-- Deployment only rebuilds the existing Docker image. There is no new service,
-  port, Node build stage, or production dependency.
+- The migration lives on `migrate/phase-2` and is not merged until Task 12
+  passes. To abandon it, delete the branch.
+- Each task is a separate commit. Revert the failing task commit. If the
+  failure is in the entry point, revert the Task 5 commit and reapply it after
+  fixing the views. The branch is not merged until the fix passes.
+- After merge, revert the migration commit series. The backend, API, database,
+  and deployment were never changed, so no data migration or service rollback is
+  required.
+- Do not restore the legacy frontend with a feature flag, cookie, or parallel
+  entry point. Use git.

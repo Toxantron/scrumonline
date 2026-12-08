@@ -47,6 +47,37 @@ previously broke `entrypoint.sh` under `/bin/sh` (`[ "0\r" -eq 0 ]` reports
 "Illegal number"). `.bat` and `.cmd` files are the only exceptions and keep
 CRLF for `cmd.exe`.
 
+## Development Environment
+
+Develop and verify inside WSL, not on the Windows host. PHP and Docker are
+installed in WSL and are not available from PowerShell.
+
+Start by displaying the current Windows path with `Get-Location` in PowerShell
+(or `cd` in `cmd.exe`). Translate that path to WSL by prefixing `/mnt/`,
+lowercasing the drive letter, dropping the colon, and replacing backslashes
+with forward slashes — for example, `C:\work\repo` becomes `/mnt/c/work/repo`.
+
+Then start a shell and change into the translated path:
+
+```bash
+wsl
+cd /mnt/c/work/repo
+```
+
+If the required tooling is not in the default distro, list the installed ones
+with `wsl -l -v` and pass `-d <distro>`. Docker runs inside WSL as well; run
+`docker` and `docker compose` there, not from Windows.
+
+For one-off commands, hand them to WSL from the Windows side with the same
+translated path:
+
+```bash
+wsl -e bash -lc "cd /mnt/c/work/repo && php -l src/views/master.php"
+```
+
+Do not install PHP, Node, or Docker on Windows just to verify a change. Keep
+Windows paths (`C:\...`) out of commands that run inside WSL.
+
 ## Core Components
 
 ### 1. Session Management Agent

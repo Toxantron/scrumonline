@@ -1,20 +1,23 @@
 <?php
 // model/member.php
+
+use Doctrine\ORM\Mapping as ORM;
+
 /**
- * @Entity @Table(name="members")
+ * @ORM\Entity @ORM\Table(name="members")
  **/
 class Member
 {
-    /** @Id @Column(type="integer") @GeneratedValue **/
+    /** @ORM\Id @ORM\Column(type="integer") @ORM\GeneratedValue **/
     protected $id;
   
-    /** @Column(type="string") **/
+    /** @ORM\Column(type="string") **/
     protected $name;
   
-    /** @ManyToOne(targetEntity="Session", inversedBy="members") **/
+    /** @ORM\ManyToOne(targetEntity="Session", inversedBy="members") **/
     protected $session;
   
-    /** @OneToMany(targetEntity="Vote", mappedBy="member", orphanRemoval=true) **/
+    /** @ORM\OneToMany(targetEntity="Vote", mappedBy="member", orphanRemoval=true) **/
     protected $votes;
   
     public function getId()

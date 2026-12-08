@@ -1,35 +1,38 @@
 <?php
 // model/session.php
+
+use Doctrine\ORM\Mapping as ORM;
+
 /**
- * @Entity @Table(name="sessions", indexes = { @Index(name = "date_idx", columns = { "lastAction" }) })
+ * @ORM\Entity @ORM\Table(name="sessions", indexes = { @ORM\Index(name = "date_idx", columns = { "lastAction" }) })
  **/
 class Session
 {
-    /** @Id @Column(type="integer") @GeneratedValue **/
+    /** @ORM\Id @ORM\Column(type="integer") @ORM\GeneratedValue **/
     protected $id;
   
-    /** @Column(type="string") **/
+    /** @ORM\Column(type="string") **/
     protected $name;
   
-    /** @Column(type="boolean") **/
+    /** @ORM\Column(type="boolean") **/
     protected $isPrivate;
 
-    /** @Column(type="string") **/
+    /** @ORM\Column(type="string") **/
     protected $token;
 
-    /** @Column(type="integer") **/ 
+    /** @ORM\Column(type="integer") **/ 
     protected $cardSet;
   
-    /** @Column(type="datetime") **/ 
+    /** @ORM\Column(type="datetime") **/ 
     protected $lastAction;
     
-    /** @OneToMany(targetEntity="Member", mappedBy="session", orphanRemoval=true) **/
+    /** @ORM\OneToMany(targetEntity="Member", mappedBy="session", orphanRemoval=true) **/
     protected $members;
   
-    /** @OneToMany(targetEntity="Poll", mappedBy="session", orphanRemoval=true) **/
+    /** @ORM\OneToMany(targetEntity="Poll", mappedBy="session", orphanRemoval=true) **/
     protected $polls;
   
-    /** @ManyToOne(targetEntity="Poll", cascade={"remove"}) **/
+    /** @ORM\ManyToOne(targetEntity="Poll", cascade={"remove"}) **/
     protected $currentPoll;
   
     public function getId()

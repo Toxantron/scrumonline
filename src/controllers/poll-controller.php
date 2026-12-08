@@ -7,8 +7,13 @@ class PollController extends ControllerBase
   // Check if the session as changed since the last polling call
   private function sessionUnchanged($session)
   {
-    // Check if anything changed since the last polling call
-    return isset($_GET['last']) && $_GET['last'] >= $session->getLastAction()->getTimestamp();
+    // Only a numeric "last" parameter can match a timestamp. A missing or
+    // malformed value (e.g. the first call with "undefined") must count as
+    // changed, otherwise a string comparison would report the session as
+    // unchanged forever.
+    $last = $_GET['last'] ?? null;
+    return is_string($last) && $last !== '' && ctype_digit($last)
+      && (int) $last >= $session->getLastAction()->getTimestamp();
   }
   
   // Place or delete a vote for the current poll

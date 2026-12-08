@@ -5,9 +5,11 @@
  */
 
 import { get, post } from '../lib/api.js';
-import { $, $$, setText, setHidden, toggleClass, cloneTemplate } from '../lib/dom.js';
+import { $, $$, setText, setHidden, toggleClass, cloneTemplate, decodeEntities } from '../lib/dom.js';
 import { getCookie } from '../lib/cookies.js';
 import { initSources } from '../plugins/registry.js';
+import { createPoller } from '../lib/polling.js';
+import { formatClock } from '../lib/format.js';
 
 /**
  * Initialize the master page
@@ -21,8 +23,18 @@ export async function initMaster() {
 
   // Initialize state
   const state = {
-    currentSourceId: 'default'
+    currentSourceId: 'default',
+    timestamp: 0,
+    flipped: false,
+    consensus: false,
+    votes: [],
+    statistics: null,
+    lastTopic: ''
   };
+
+  // Module variables for stopwatch
+  let stopwatchInterval = null;
+  let elapsedMs = 0;
 
   // Private session guard
   if (!(await guardPrivateSession(sessionId))) {
@@ -46,6 +58,28 @@ export async function initMaster() {
 
   // Set up stopwatch
   setupStopwatch();
+
+  // Create poller
+  const poller = createPoller({
+    interval: 400,
+    request: () => get(`/api/poll/current/${sessionId}?last=${state.timestamp}`),
+    onResult: handlePollResult,
+    onError: (error) => console.warn('Poll failed', error)
+  });
+
+  // Start polling
+  poller.start();
+
+  // Create poller
+  const poller = createPoller({
+    interval: 400,
+    request: () => get(`/api/poll/current/${sessionId}?last=${state.timestamp}`),
+    onResult: handlePollResult,
+    onError: (error) => console.warn('Poll failed', error)
+  });
+
+  // Start polling
+  poller.start();
 }
 
 /**
@@ -191,7 +225,20 @@ async function startPoll(sessionId, topic, description = '', url = '') {
     });
     
     clearError();
-    // In a real implementation, we would update the UI with the new poll
+    
+    // Reset state on successful start
+    state.flipped = false;
+    state.consensus = false;
+    
+    // Reset all votes
+    state.votes.forEach(vote => {
+      vote.placed = false;
+      vote.active = false;
+    });
+    
+    renderVotes();
+    resetStopwatch();
+    startStopwatch();
   } catch (error) {
     showError(error.message || 'Failed to start poll');
   }
@@ -306,7 +353,318 @@ function setupStopwatch() {
   // For now, we just set up the basic structure
   const stopwatch = $('#stopwatch');
   if (stopwatch) {
-    // This would be implemented in a future task
     stopwatch.textContent = '00:00';
   }
+}
+
+/**
+ * Reset the stopwatch
+ */
+function resetStopwatch() {
+  if (stopwatchInterval) {
+    clearInterval(stopwatchInterval);
+  }
+  elapsedMs = 0;
+  const stopwatch = $('#stopwatch');
+  if (stopwatch) {
+    stopwatch.textContent = '00:00';
+  }
+}
+
+/**
+ * Start the stopwatch
+ */
+function startStopwatch() {
+  resetStopwatch();
+  stopwatchInterval = setInterval(() => {
+    elapsedMs += 1000;
+    const stopwatch = $('#stopwatch');
+    if (stopwatch) {
+      stopwatch.textContent = formatClock(elapsedMs);
+    }
+  }, 1000);
+}
+
+/**
+ * Stop the stopwatch
+ */
+function stopStopwatch() {
+  if (stopwatchInterval) {
+    clearInterval(stopwatchInterval);
+    stopwatchInterval = null;
+  }
+}
+
+// Module variables for stopwatch
+let stopwatchInterval = null;
+let elapsedMs = 0;
+
+/**
+ * Handle poll results
+ * @param {Object} result - The poll result from the API
+ */
+async function handlePollResult(result) {
+  if (result.status === 'unchanged') {
+    return;
+  }
+
+  const wasFlipped = state.flipped;
+  state.timestamp = result.timestamp;
+  state.votes = [...result.votes].sort((a, b) => a.id - b.id);
+  state.flipped = result.flipped;
+  state.consensus = result.consensus;
+
+  // Update session name
+  const sessionName = $('#session-name');
+  if (sessionName) {
+    setText(sessionName, result.name);
+  }
+
+  // Fetch statistics if flipped and wasn't already flipped
+  if (!wasFlipped && state.flipped) {
+    await fetchStatistics();
+  }
+
+  // Handle topic update
+  if (result.topic !== '') {
+    setTeamComplete(true);
+    
+    if (result.topic !== state.lastTopic) {
+      state.lastTopic = result.topic;
+      const topicInput = $('#default-topic');
+      const descriptionInput = $('#default-description');
+      if (topicInput && descriptionInput) {
+        topicInput.value = result.topic;
+        descriptionInput.value = result.description;
+      }
+    }
+  }
+
+  // Render votes and team
+  renderVotes();
+  renderTeam();
+
+  // Stop stopwatch if flipped
+  if (state.flipped) {
+    stopStopwatch();
+  }
+}
+
+/**
+ * Render vote cards
+ */
+function renderVotes() {
+  const voteCards = $('#vote-cards');
+  if (!voteCards) {
+    return;
+  }
+
+  // Get existing card containers
+  const existingCards = new Map();
+  const existingCardElements = voteCards.querySelectorAll('.card-container[data-member-id]');
+  existingCardElements.forEach(card => {
+    const memberId = card.dataset.memberId;
+    existingCards.set(memberId, card);
+  });
+
+  // Process each vote
+  state.votes.forEach(vote => {
+    let cardElement = existingCards.get(vote.id.toString());
+    
+    if (!cardElement) {
+      // Clone template for new card
+      cardElement = cloneTemplate('vote-card-template');
+      cardElement.dataset.memberId = vote.id;
+      const removeButton = cardElement.querySelector('[data-action="remove-member"]');
+      if (removeButton) {
+        removeButton.addEventListener('click', (event) => {
+          event.preventDefault();
+          removeMember(vote.id);
+        });
+      }
+      voteCards.appendChild(cardElement);
+    }
+
+    // Update card content
+    const cardFlip = cardElement.querySelector('.card-flip');
+    const cardFront = cardElement.querySelector('.card.front');
+    const cardBack = cardElement.querySelector('.card.back');
+    const frontInner = cardElement.querySelector('[data-role="front-inner"]');
+    const valueElement = cardElement.querySelector('[data-role="value"]');
+    const nameElement = cardElement.querySelector('[data-role="name"]');
+    const removeButton = cardElement.querySelector('[data-action="remove-member"]');
+
+    if (cardFlip) {
+      cardFlip.classList.toggle('flipped', state.flipped);
+    }
+
+    if (cardFront) {
+      cardFront.classList.toggle('active', vote.active);
+    }
+
+    if (frontInner) {
+      frontInner.hidden = vote.placed;
+    }
+
+    if (cardBack) {
+      cardBack.classList.toggle('active', vote.active);
+      cardBack.classList.toggle('confirmed', state.consensus);
+    }
+
+    if (valueElement) {
+      valueElement.textContent = decodeEntities(vote.value ?? '');
+    }
+
+    if (removeButton) {
+      removeButton.hidden = !vote.canDelete;
+    }
+
+    if (nameElement) {
+      nameElement.textContent = vote.name ?? '';
+    }
+  });
+
+  // Remove cards that are no longer in the votes list
+  existingCards.forEach((cardElement, memberId) => {
+    if (!state.votes.some(vote => vote.id.toString() === memberId)) {
+      cardElement.remove();
+    }
+  });
+}
+
+/**
+ * Render team list
+ */
+function renderTeam() {
+  const teamList = $('#team-list');
+  if (!teamList) {
+    return;
+  }
+
+  // Clear existing items
+  teamList.innerHTML = '';
+
+  // Add team members
+  state.votes.forEach((vote, index) => {
+    const listItem = document.createElement('li');
+    listItem.className = 'list-group-item';
+    listItem.textContent = `${index + 1}. ${vote.name}`;
+    teamList.appendChild(listItem);
+  });
+}
+
+/**
+ * Remove a member from the session
+ * @param {number} memberId - The member ID to remove
+ */
+async function removeMember(memberId) {
+  try {
+    const response = await post(`/api/session/member/${sessionId}/${memberId}`);
+    clearError();
+    // Refresh the poll data to update the UI
+    // In a real implementation, we would update the state directly
+  } catch (error) {
+    showError(error.message || 'Failed to remove member');
+  }
+}
+
+/**
+ * Fetch statistics for the session
+ */
+async function fetchStatistics() {
+  try {
+    const response = await get(`/api/statistics/calculate/${sessionId}`);
+    
+    if (Array.isArray(response)) {
+      if (!state.statistics) {
+        // Initialize statistics with enabled false for new items
+        state.statistics = response.map(item => ({ ...item, enabled: false }));
+      } else {
+        // Merge with existing statistics, preserving enabled state
+        const existingNames = new Set(state.statistics.map(item => item.name));
+        const newItems = response.filter(item => !existingNames.has(item.name));
+        const merged = [...state.statistics];
+        
+        // Update existing items
+        state.statistics.forEach(item => {
+          const found = response.find(r => r.name === item.name);
+          if (found) {
+            item.enabled = found.enabled || item.enabled;
+          }
+        });
+        
+        // Add new items with enabled false
+        newItems.forEach(item => {
+          merged.push({ ...item, enabled: false });
+        });
+        
+        state.statistics = merged;
+      }
+      
+      renderStatistics();
+    }
+  } catch (error) {
+    showError(error.message || 'Failed to fetch statistics');
+  }
+}
+
+/**
+ * Render statistics table
+ */
+function renderStatistics() {
+  const statisticsEmpty = $('#statistics-empty');
+  const statisticsTable = $('#statistics-table');
+  const statisticsBody = $('#statistics-body');
+  
+  if (!statisticsEmpty || !statisticsTable || !statisticsBody) {
+    return;
+  }
+  
+  if (!state.statistics) {
+    setHidden(statisticsEmpty, false);
+    setHidden(statisticsTable, true);
+    statisticsBody.innerHTML = '';
+    return;
+  }
+  
+  setHidden(statisticsEmpty, true);
+  setHidden(statisticsTable, false);
+  statisticsBody.innerHTML = '';
+  
+  const baseUrl = statisticsBody.dataset.sourceUrl;
+  
+  // Sort by enabled status (enabled first)
+  const sorted = [...state.statistics].sort((a, b) => 
+    Number(!a.enabled) - Number(!b.enabled)
+  );
+  
+  // Render each statistic
+  sorted.forEach(statistic => {
+    const row = cloneTemplate('statistic-row-template');
+    row.dataset.statisticName = statistic.name;
+    
+    const checkbox = row.querySelector('[data-role="enabled"]');
+    const link = row.querySelector('[data-role="link"]');
+    const valueElement = row.querySelector('[data-role="value"]');
+    
+    if (checkbox) {
+      checkbox.checked = statistic.enabled;
+      checkbox.addEventListener('change', (event) => {
+        statistic.enabled = event.target.checked;
+        renderStatistics(); // Re-render to reflect change
+      });
+    }
+    
+    if (link) {
+      link.textContent = statistic.name;
+      link.href = `${baseUrl}/${encodeURIComponent(statistic.name)}.php`;
+    }
+    
+    if (valueElement) {
+      valueElement.textContent = statistic.value ?? '';
+      valueElement.hidden = !statistic.enabled;
+    }
+    
+    statisticsBody.appendChild(row);
+  });
 }

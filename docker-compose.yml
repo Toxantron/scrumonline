@@ -1,7 +1,8 @@
 version: "3"
 services:
-    www:
+    app-web:
         build: .
+        container_name: scrumonline-app
         ports:
             - "8001:80"
         environment:
@@ -12,14 +13,15 @@ services:
             MYSQL_PASSWORD: ${MYSQL_PASSWORD}
             MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
             MYSQL_CHECK_DATABASE: ${MYSQL_CHECK_DATABASE}
-            MYSQL_CHECK_TABLE: ${MYSQL_CHECK_TABLE}
-        links:
-            - db:db
-        network_mode: bridge
+            SCRUMONLINE_ENABLE_FORK_BANNER: ${SCRUMONLINE_ENABLE_FORK_BANNER}
+            SCRUMONLINE_ENABLE_QR_CODE: ${SCRUMONLINE_ENABLE_QR_CODE}
+        networks:
+            - scrumonline-network
         restart: unless-stopped
 
     db:
-        image: mysql:8.0.16
+        image: mysql:8.0.33
+        container_name: scrumonline-db
         command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci','--default-authentication-plugin=mysql_native_password']
         ports:
             - "3306:3306"
@@ -29,13 +31,13 @@ services:
             MYSQL_USER: ${MYSQL_USER}
             MYSQL_PASSWORD: ${MYSQL_PASSWORD}
             MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-        network_mode: bridge
+        networks:
+            - scrumonline-network
         restart: unless-stopped
 
-    phpmyadmin:
-        image: phpmyadmin/phpmyadmin:4.8
-        links:
-            - db:db
+    app-admin:
+        image: phpmyadmin/phpmyadmin:latest
+        container_name: scrumonline-admin
         ports:
             - 8000:80
         environment:
@@ -43,4 +45,11 @@ services:
             MYSQL_USER: ${MYSQL_USER}
             MYSQL_PASSWORD: ${MYSQL_PASSWORD}
             MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-        network_mode: bridge
+            PMA_HOST: db
+        networks:
+            - scrumonline-network
+        restart: unless-stopped
+
+networks:
+    scrumonline-network:
+        driver: bridge

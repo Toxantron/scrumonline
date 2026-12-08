@@ -29,19 +29,32 @@ class SessionController extends ControllerBase
   // URL: /api/session/create
   public function create()
   {
-    $data = $this->jsonInput();        
+    $data = $this->jsonInput();
+
+    // Validate the submitted session properties
+    $name = trim($data["name"] ?? "");
+    if ($name === "" || mb_strlen($name) > 100)
+      throw new Exception("Session name is required (max. 100 characters)!");
+
+    $cardSet = $data["cardSet"] ?? null;
+    if (!isset($this->cardSets[$cardSet]))
+      throw new Exception("Unknown card set!");
+
+    $private = !empty($data["isPrivate"]);
+    $password = $data["password"] ?? "";
+    if ($private && $password === "")
+      throw new Exception("Password is required for private sessions!");
 
     $session = new Session();
-    $session->setName($data["name"]);
-    $session->setCardSet($data["cardSet"]);
+    $session->setName($name);
+    $session->setCardSet((int) $cardSet);
 
     // Generate the access token and assign it to the session
-    $private = $data["isPrivate"];
     $session->setIsPrivate($private);
     if ($private)
-      $token = $this->createHash($data["name"], $data["password"]);
+      $token = $this->createHash($name, $password);
     else
-      $token = $this->createHash($data["name"], $this->randomKey());   
+      $token = $this->createHash($name, $this->randomKey());
     $session->setToken($token);
       
     $session->setLastAction(new DateTime());
@@ -56,11 +69,7 @@ class SessionController extends ControllerBase
   // Generate a random key for the public session token
   private function randomKey()
   {
-    if (PHP_MAJOR_VERSION >= 7)
-      $bytes = random_bytes(8);
-    else
-      $bytes = openssl_random_pseudo_bytes(8);
-    return bin2hex($bytes);
+    return bin2hex(random_bytes(8));
   }
 
   // Add or remove member
@@ -82,7 +91,9 @@ class SessionController extends ControllerBase
   private function addMember($id)
   {   
     $data = $this->jsonInput();
-    $name = $data["name"];
+    $name = trim($data["name"] ?? "");
+    if ($name === "" || mb_strlen($name) > 100)
+      throw new Exception("Member name is required (max. 100 characters)!");
     
     $session = $this->getSession($id);
     $token = $session->getToken();
@@ -101,10 +112,10 @@ class SessionController extends ControllerBase
     // This blocks check different ways to be granted access
     if ($this->tokenProvided($session, $name)) {
       // The user already has the token so we do nothing and continue
-    } else if(isset($_GET["token"]) && $_GET["token"] == $token) {
+    } else if(isset($_GET["token"]) && hash_equals($token, $_GET["token"])) {
       // User supplied the token
       $this->setCookie($session);
-    } else if(isset($data["password"]) && $token === $this->createHash($session->getName(), $data["password"])) {
+    } else if(isset($data["password"]) && hash_equals($token, $this->createHash($session->getName(), (string) $data["password"]))) {
       // Or the password
       $this->setCookie($session);
     } else if ($session->getIsPrivate() == false && !isset($member)) {
@@ -131,7 +142,13 @@ class SessionController extends ControllerBase
     }
 
     // Set name cookie for faster login next time
-    setcookie('scrum_member_name', $name, time()+60*60*24*30, "/");
+    setcookie('scrum_member_name', $name, [
+      'expires' => time()+60*60*24*30,
+      'path' => '/',
+      'secure' => $this->isSecureConnection(),
+      'httponly' => true,
+      'samesite' => 'Lax',
+    ]);
     
     // Create response
     $result = new stdClass();
@@ -205,7 +222,8 @@ class SessionController extends ControllerBase
   {
     $data = $this->jsonInput();
     $session = $this->getSession($id);
-    $result = $session->getToken() === $this->createHash($session->getName(), $data["password"]);
+    $password = (string) ($data["password"] ?? "");
+    $result = hash_equals($session->getToken(), $this->createHash($session->getName(), $password));
 
     // If the correct password was transmitted we grant the token as a reward
     if ($result)
@@ -259,7 +277,24 @@ class SessionController extends ControllerBase
     if ($token == null)
       $token = $session->getToken();
 
-    setcookie($tokenKey, $token, time()+60*60*24*30, "/");
+    // Note: this cookie must stay readable by JavaScript because the master
+    // view embeds the token into the join link. SameSite=Lax still prevents
+    // it from being sent along with cross-site state changing requests,
+    // which is the CSRF relevant case for this cookie based API.
+    setcookie($tokenKey, $token, [
+      'expires' => time()+60*60*24*30,
+      'path' => '/',
+      'secure' => $this->isSecureConnection(),
+      'httponly' => false,
+      'samesite' => 'Lax',
+    ]);
+  }
+
+  // Detect whether the current request is served over an encrypted channel
+  private function isSecureConnection()
+  {
+    return (!empty($_SERVER["HTTPS"]) && $_SERVER["HTTPS"] !== "off")
+      || (($_SERVER["SERVER_PORT"] ?? 0) == 443);
   }
 }
 

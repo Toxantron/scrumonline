@@ -4,26 +4,16 @@
  */ 
 class PollController extends ControllerBase
 {  
-  // Get card set array of the session
-  private function getIndex($session, $voteValue)
-  {
-    $cardSet = $this->getCardSet($session);
-    return array_flip($cardSet)[$voteValue];
-  }
-
-  // Get value of session and index
-  private function getValue($session, $vote)
-  {
-    $cardSet = $this->getCardSet($session);
-    $value = $cardSet[$vote->getValue()];
-    return intval($value);
-  }
-
   // Check if the session as changed since the last polling call
   private function sessionUnchanged($session)
   {
-    // Check if anything changed since the last polling call
-    return isset($_GET['last']) && $_GET['last'] >= $session->getLastAction()->getTimestamp();
+    // Only a numeric "last" parameter can match a timestamp. A missing or
+    // malformed value (e.g. the first call with "undefined") must count as
+    // changed, otherwise a string comparison would report the session as
+    // unchanged forever.
+    $last = $_GET['last'] ?? null;
+    return is_string($last) && $last !== '' && ctype_digit($last)
+      && (int) $last >= $session->getLastAction()->getTimestamp();
   }
   
   // Place or delete a vote for the current poll
@@ -73,10 +63,14 @@ class PollController extends ControllerBase
       $match->setMember($member);
     }
 
-    // Set value
-    $voteValue = $data = $this->jsonInput()["vote"];
-    $voteIndex = $this->getIndex($session, $voteValue);
-    $match->setValue($voteIndex);
+    // Set value, only cards of the session card set are valid votes
+    $data = $this->jsonInput();
+    $cardSet = $this->getCardSet($session);
+    $indices = array_flip($cardSet);
+    $voteValue = (string) ($data["vote"] ?? "");
+    if (!isset($indices[$voteValue]))
+      throw new Exception("Invalid vote value!");
+    $match->setValue($indices[$voteValue]);
     
     // Evaluate the poll
     if(SessionEvaluation::evaluatePoll($session, $currentPoll))
@@ -188,7 +182,10 @@ class PollController extends ControllerBase
     if ($method == "POST")
     {
       $data = $this->jsonInput();
-      $this->startPoll($session, $data["topic"], $data["description"], $data["url"]);
+      $topic = trim($data["topic"] ?? "");
+      if ($topic === "" || mb_strlen($topic) > 255)
+        throw new Exception("Poll topic is required (max. 255 characters)!");
+      $this->startPoll($session, $topic, $data["description"] ?? "", $data["url"] ?? "");
       return null;
     }
 

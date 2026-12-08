@@ -1,23 +1,26 @@
 <?php
 // model/session.php
+
+use Doctrine\ORM\Mapping as ORM;
+
 /**
- * @Entity @Table(name="votes")
+ * @ORM\Entity @ORM\Table(name="votes")
  **/
 class Vote
 {
-    /** @Id @Column(type="integer") @GeneratedValue **/
+    /** @ORM\Id @ORM\Column(type="integer") @ORM\GeneratedValue **/
     protected $id;
   
-    /** @Column(type="float") **/
+    /** @ORM\Column(type="float") **/
     protected $value;
   
-    /** @Column(type="boolean") **/
+    /** @ORM\Column(type="boolean") **/
     protected $highlighted = false;
   
-    /** @ManyToOne(targetEntity="Poll", inversedBy="votes") **/
+    /** @ORM\ManyToOne(targetEntity="Poll", inversedBy="votes") **/
     protected $poll;
   
-    /** @ManyToOne(targetEntity="Member", inversedBy="votes") **/
+    /** @ORM\ManyToOne(targetEntity="Member", inversedBy="votes") **/
     protected $member;
   
     public function getId()

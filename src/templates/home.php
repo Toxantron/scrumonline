@@ -74,7 +74,7 @@ include "config.php";
           </div>
           <div class="form-group" ng-class="{'has-error': join.nameError}">
             <label>Your name:</label>
-            <div class="has-feedback" ng-init="join.name = '<?= isset($_COOKIE['scrum_member_name']) ? $_COOKIE['scrum_member_name'] : "" ?>'">
+            <div class="has-feedback" ng-init="join.name = '<?= htmlspecialchars($_COOKIE['scrum_member_name'] ?? "", ENT_QUOTES, 'UTF-8') ?>'">
               <input type="text" class="form-control"  ng-model="join.name" placeholder="John">
               <span ng-if="join.nameError" class="glyphicon glyphicon-remove form-control-feedback"></span>
             </div>

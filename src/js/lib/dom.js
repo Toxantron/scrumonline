@@ -1,10 +1,10 @@
 /**
  * Get a single element by ID
- * @param {string} id - The element ID
+ * @param {string} id - The element ID, optionally prefixed with '#'
  * @returns {Element|null} The element or null if not found
  */
 export function $(id) {
-  return document.getElementById(id);
+  return document.getElementById(id.replace(/^#/, ''));
 }
 
 /**

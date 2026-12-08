@@ -13,7 +13,7 @@
   <div id="member-description" class="panel-body" style="white-space: pre-line"></div>
 </div>
 
-<div id="member-error" class="alert alert-danger" style="display: none;"></div>
+<div id="member-error" class="alert alert-danger" hidden></div>
 <div id="member-cards" class="row"></div>
 
 <template id="member-card-template">

@@ -58,7 +58,8 @@ export function initMemberPage() {
         throw new Error('Invalid card set response');
       }
       
-      cards = response;
+      // The API returns the plain card labels of the session card set
+      cards = response.map(label => ({ value: label, label }));
       
       // Clear existing cards
       cardsContainer.innerHTML = '';
@@ -124,9 +125,10 @@ export function initMemberPage() {
     // Clear any previous error
     clearError();
     
+    // Get the card element to visually indicate voting
+    const cardElements = $$('.card[data-value="' + card.value + '"]');
+    
     try {
-      // Get the card element to visually indicate voting
-      const cardElements = $$('.card[data-value="' + card.value + '"]');
       if (cardElements.length > 0) {
         const cardElement = cardElements[0];
         // Mark as active
@@ -141,11 +143,14 @@ export function initMemberPage() {
       // If successful, mark as confirmed
       currentCard = card;
       
-      // Update UI for successful vote
-      if (cardElements.length > 0) {
-        const cardElement = cardElements[0];
+      // A new vote replaces the previous one, so clear the selection on
+      // every card before confirming this one
+      $$('.card').forEach(cardElement => {
         toggleClass(cardElement, 'active', false);
-        toggleClass(cardElement, 'confirmed', true);
+        toggleClass(cardElement, 'confirmed', false);
+      });
+      if (cardElements.length > 0) {
+        toggleClass(cardElements[0], 'confirmed', true);
       }
     } catch (error) {
       // On failure, restore UI state
@@ -169,12 +174,13 @@ export function initMemberPage() {
     
     voting = true;
     
+    // Clear any previous error
+    clearError();
+    
+    // Get the current card element
+    const cardElements = $$('.card[data-value="' + currentCard.value + '"]');
+    
     try {
-      // Clear any previous error
-      clearError();
-      
-      // Get the current card element
-      const cardElements = $$('.card[data-value="' + currentCard.value + '"]');
       if (cardElements.length > 0) {
         const cardElement = cardElements[0];
         // Mark as active during removal
@@ -365,3 +371,6 @@ export function initMemberPage() {
   // Initialize the page
   init();
 }
+
+// Bootstrap the page module when it is loaded
+initMemberPage();

@@ -107,7 +107,7 @@ $statisticsBase = rtrim($src, '/') . '/src/controllers/statistics';
     <div class="deletable-card">
       <div class="card-flip">
         <div class="card front">
-          <div class="inner" data-role="front-inner" hidden>?</div>
+          <div class="inner" data-role="front-inner" hidden><span class="card-label">?</span></div>
         </div>
         <div class="card back">
           <div class="inner"><span class="card-label" data-role="value"></span></div>

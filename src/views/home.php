@@ -27,20 +27,20 @@ $sets = $cardSets ?? [];
             <label for="create-name">Session name:</label>
             <div class="has-feedback">
               <input type="text" id="create-name" class="form-control" name="create-name" placeholder="My session">
-              <span id="create-name-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" style="display: none;"></span>
+              <span id="create-name-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" hidden></span>
             </div>
           </div>
           <div class="form-group">
             <label>Cards: <a target="_blank" href="<?= $src ?>/src/sample-config.php#L17" rel="noopener noreferrer">?</a></label>
             <div class="dropdown">
               <button id="create-card-set" class="btn btn-default dropdown-toggle" type="button" data-action="toggle-dropdown" aria-haspopup="true" aria-expanded="false">
-                <span id="create-card-set-label"><?= isset($sets[0]) ? htmlspecialchars(html_entity_decode(implode(',', $sets[0]['cards']), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : 'No card sets available' ?></span>
+                <span id="create-card-set-label"><?= isset($sets[0]) ? htmlspecialchars(html_entity_decode(implode(',', $sets[0]), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : 'No card sets available' ?></span>
                 <span class="caret"></span>
               </button>
               <ul id="create-card-set-menu" class="dropdown-menu">
                 <?php foreach ($sets as $index => $set): ?>
                   <li <?= $index === 0 ? 'class="active"' : '' ?>>
-                    <a class="selectable" href="#" data-card-set="<?= $index ?>"><?= htmlspecialchars(html_entity_decode(implode(',', $set['cards']), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?></a>
+                    <a class="selectable" href="#" data-card-set="<?= $index ?>"><?= htmlspecialchars(html_entity_decode(implode(',', $set), ENT_QUOTES | ENT_HTML5, 'UTF-8')) ?></a>
                   </li>
                 <?php endforeach; ?>
               </ul>
@@ -49,14 +49,14 @@ $sets = $cardSets ?? [];
           <div class="form-group">
             <label><input type="checkbox" id="create-private"> is private</label> 
           </div>
-          <div class="form-group" id="create-password-group" style="display: none;">
+          <div class="form-group" id="create-password-group" hidden>
             <label for="create-password">Password:</label>
             <div class="has-feedback">
               <input type="password" id="create-password" class="form-control" name="create-password">
-              <span id="create-password-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" style="display: none;"></span>
+              <span id="create-password-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" hidden></span>
             </div>
           </div>
-          <div id="create-error" class="alert alert-danger" style="display: none;"></div>
+          <div id="create-error" class="alert alert-danger" hidden></div>
           <input type="submit" id="create-submit" class="btn btn-default" value="Create">
         </form>
       </div>

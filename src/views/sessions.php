@@ -5,8 +5,8 @@
     <span class="session-list left"><strong>Name</strong></span>
     <span class="session-list center"><strong>Members</strong></span>
     <span class="session-list right"><strong>Options</strong></span>
-    <div id="session-list-error" class="alert alert-danger" style="display: none;"></div>
-    <div id="session-list-empty" class="alert alert-info" style="display: none;">No active sessions found.</div>
+    <div id="session-list-error" class="alert alert-danger" hidden></div>
+    <div id="session-list-empty" class="alert alert-info" hidden>No active sessions found.</div>
     <div id="session-list" class="list-group">
       <!-- Session rows will be inserted here dynamically -->
     </div>
@@ -24,12 +24,12 @@
         <button type="button" class="btn btn-default" data-action="join">Join</button>
       </span>
     </div>
-    <div data-role="password-form" style="display: none;">
+    <div data-role="password-form" hidden>
       <form data-role="password-form-element" class="form-inline">
         <div class="form-group has-feedback" data-role="password-group">
           <label for="topic">Password:</label>
           <input type="password" class="form-control" data-role="password">
-          <span class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" data-role="password-error" style="display: none;"></span>
+          <span class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" data-role="password-error" hidden></span>
         </div>
         <button type="button" class="btn btn-default" data-action="continue">Continue</button>
         <button type="button" class="btn btn-default" data-action="cancel">Cancel</button>

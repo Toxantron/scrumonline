@@ -11,30 +11,33 @@ import { initSources } from '../plugins/registry.js';
 import { createPoller } from '../lib/polling.js';
 import { formatClock } from '../lib/format.js';
 
+// Session ID of this page, read from the body dataset on initialization
+let sessionId = null;
+
+// Shared state of the page
+const state = {
+  currentSourceId: 'default',
+  timestamp: 0,
+  flipped: false,
+  consensus: false,
+  votes: [],
+  statistics: null,
+  lastTopic: ''
+};
+
+// Module variables for stopwatch
+let stopwatchInterval = null;
+let elapsedMs = 0;
+
 /**
  * Initialize the master page
  */
 export async function initMaster() {
   // Read session ID from body dataset
-  const sessionId = document.body.dataset.sessionId;
+  sessionId = document.body.dataset.sessionId;
   if (!sessionId) {
     return;
   }
-
-  // Initialize state
-  const state = {
-    currentSourceId: 'default',
-    timestamp: 0,
-    flipped: false,
-    consensus: false,
-    votes: [],
-    statistics: null,
-    lastTopic: ''
-  };
-
-  // Module variables for stopwatch
-  let stopwatchInterval = null;
-  let elapsedMs = 0;
 
   // Private session guard
   if (!(await guardPrivateSession(sessionId))) {
@@ -69,18 +72,10 @@ export async function initMaster() {
 
   // Start polling
   poller.start();
-
-  // Create poller
-  const poller = createPoller({
-    interval: 400,
-    request: () => get(`/api/poll/current/${sessionId}?last=${state.timestamp}`),
-    onResult: handlePollResult,
-    onError: (error) => console.warn('Poll failed', error)
-  });
-
-  // Start polling
-  poller.start();
 }
+
+// Bootstrap the page module when it is loaded
+initMaster();
 
 /**
  * Guard against private sessions without a token
@@ -190,7 +185,7 @@ function setupDefaultPollControls(sessionId) {
       event.preventDefault();
       const topic = $('#default-topic').value.trim();
       const description = $('#default-description').value;
-      const url = $('#default-url').value;
+      const url = $('#default-url')?.value ?? '';
       startPoll(sessionId, topic, description, url);
     });
   }
@@ -395,16 +390,12 @@ function stopStopwatch() {
   }
 }
 
-// Module variables for stopwatch
-let stopwatchInterval = null;
-let elapsedMs = 0;
-
 /**
  * Handle poll results
  * @param {Object} result - The poll result from the API
  */
 async function handlePollResult(result) {
-  if (result.status === 'unchanged') {
+  if (result.unchanged) {
     return;
   }
 
@@ -502,8 +493,10 @@ function renderVotes() {
       cardFront.classList.toggle('active', vote.active);
     }
 
+    // Only members that already voted show the '?' placeholder, everyone
+    // else keeps an empty card frame
     if (frontInner) {
-      frontInner.hidden = vote.placed;
+      frontInner.hidden = !vote.placed;
     }
 
     if (cardBack) {

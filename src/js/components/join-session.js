@@ -1,3 +1,5 @@
+import { debounce } from '../lib/format.js';
+
 /**
  * Initialize the join form functionality
  */

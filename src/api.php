@@ -66,6 +66,8 @@ try {
   exit;
 }
 
-// Return reponse as JSON if this method has a return value
-if (isset($result) && $result != null)
+// Return reponse as JSON if this method has a return value. Compare strictly
+// so that an empty result (e.g. no active sessions) is still encoded as "[]"
+// instead of being dropped like null.
+if (isset($result) && $result !== null)
   echo json_encode($result);

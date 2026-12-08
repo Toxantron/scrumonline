@@ -1,7 +1,10 @@
 <?php
 // model/session.php
+
+use Doctrine\ORM\Mapping as ORM;
+
 /**
- * @Entity @Table(name="polls")
+ * @ORM\Entity @ORM\Table(name="polls")
  **/
 class Poll
 {
@@ -11,34 +14,34 @@ class Poll
       $this->endTime = new DateTime();  
     }
   
-    /** @Id @Column(type="integer") @GeneratedValue **/
+    /** @ORM\Id @ORM\Column(type="integer") @ORM\GeneratedValue **/
     protected $id;
   
-    /** @Column(type="string") **/
+    /** @ORM\Column(type="string") **/
     protected $topic;
 
-    /** @Column(type="text") **/
+    /** @ORM\Column(type="text") **/
     protected $description;
 
-    /** @Column(type="string") **/
+    /** @ORM\Column(type="string") **/
     protected $url;
   
-    /** @Column(type="datetime") **/
+    /** @ORM\Column(type="datetime") **/
     protected $startTime;
   
-    /** @Column(type="datetime") **/
+    /** @ORM\Column(type="datetime") **/
     protected $endTime;
   
-    /** @Column(type="float") **/
+    /** @ORM\Column(type="float") **/
     protected $result = 0;
 
-    /** @Column(type="boolean") **/
+    /** @ORM\Column(type="boolean") **/
     protected $consensus = false;
   
-    /** @ManyToOne(targetEntity="Session", inversedBy="polls") **/
+    /** @ORM\ManyToOne(targetEntity="Session", inversedBy="polls") **/
     protected $session;
   
-    /** @OneToMany(targetEntity="Vote", mappedBy="poll") **/
+    /** @ORM\OneToMany(targetEntity="Vote", mappedBy="poll") **/
     protected $votes;
   
     public function getId()

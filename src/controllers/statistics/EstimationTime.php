@@ -17,6 +17,9 @@ class EstimationTime implements IStatistic
     foreach($session->getPolls() as $poll) {
       $times[] = $poll->getEndTime()->diff($poll->getStartTime())->s;
     }
+    // No polls -> no average (division by zero is fatal in PHP 8)
+    if (count($times) == 0)
+      return 0;
     return array_sum($times) / count($times);
   }
 }

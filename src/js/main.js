@@ -287,6 +287,7 @@ scrum.app.controller('MasterController', function ($http, $routeParams, $locatio
   // Init the properties
   this.id = $routeParams.id;
   this.name = '';
+  this.timestamp = 0;
   this.votes = [];
   this.flipped = false;
   this.consensus = false;
@@ -452,6 +453,7 @@ scrum.app.controller('MemberController', function MemberController ($http, $loca
   this.member = $routeParams.memberId;    
   this.votable = false;
   this.leaving = false;
+  this.timestamp = 0;
   this.topic = '';
   this.description = '';
   this.topicUrl = '';

@@ -8,6 +8,7 @@
   </div>
 
   <form id="jira-form" role="form">
+    <?php if (empty(($jiraConfiguration ?? [])['disable_jira_fields'])): ?>
     <div class="row">
       <div class="col-xs-12 col-md-6">
         <div class="form-group">
@@ -22,6 +23,7 @@
         </div>
       </div>
     </div>
+    <?php endif; ?>
 
     <div class="row">
       <div class="col-xs-12 col-md-6">

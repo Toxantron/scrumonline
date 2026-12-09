@@ -31,11 +31,15 @@ class ControllerBase
 
   // Configured cards sets
   public $cardSets;
+
+  // Configured JIRA connection defaults from config.php
+  public $jiraConfiguration;
   
   function __construct($entityManager, $cardSets = [])
   {
     $this->entityManager = $entityManager;
     $this->cardSets = $cardSets;
+    $this->jiraConfiguration = $GLOBALS['jiraConfiguration'] ?? [];
   }
   
   // Get session by id

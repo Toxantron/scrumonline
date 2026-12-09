@@ -20,14 +20,16 @@ function initNavbar() {
 
 function initDropdowns() {
   document.addEventListener('click', function(e) {
-    // Handle dropdown toggle
-    if (e.target.hasAttribute('data-action') && e.target.getAttribute('data-action') === 'toggle-dropdown') {
+    // Handle dropdown toggle. The click can land on the button itself or on
+    // its inner label and caret span, so resolve the toggle from the target.
+    const toggle = e.target.closest('[data-action="toggle-dropdown"]');
+    if (toggle) {
       e.preventDefault();
-      const dropdown = e.target.closest('.dropdown');
+      const dropdown = toggle.closest('.dropdown');
       if (dropdown) {
         const isOpen = dropdown.classList.contains('open');
         dropdown.classList.toggle('open', !isOpen);
-        e.target.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
+        toggle.setAttribute('aria-expanded', !isOpen ? 'true' : 'false');
       }
     }
   });

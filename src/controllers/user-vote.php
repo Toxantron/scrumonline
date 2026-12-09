@@ -9,7 +9,7 @@ class UserVote
   }
   
   // Create vote object from query object
-  public static function fromQuery($cardSet, $entity)
+  public static function fromQuery($entity)
   {
     $vote = new UserVote();
     $vote->id = $entity['id'];
@@ -17,7 +17,7 @@ class UserVote
     if($entity['value'] !== null)
     {
       $vote->placed = true;
-      $vote->value = $cardSet[$entity['value']];  
+      $vote->value = $entity['value'];  
       $vote->active = $entity['highlighted'];
     }
     

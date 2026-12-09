@@ -57,7 +57,7 @@ class ControllerBase
   // Get card set of the session
   protected function getCardSet($session)
   {
-    return $this->cardSets[$session->getCardSet()];
+    return $session->resolveCardSet($this->cardSets);
   }
   
   protected function jsonInput()

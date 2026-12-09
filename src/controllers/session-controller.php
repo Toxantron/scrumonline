@@ -37,7 +37,25 @@ class SessionController extends ControllerBase
       throw new Exception("Session name is required (max. 100 characters)!");
 
     $cardSet = $data["cardSet"] ?? null;
-    if (!isset($this->cardSets[$cardSet]))
+    if ($cardSet === null || !is_numeric($cardSet))
+      throw new Exception("Unknown card set!");
+
+    // A custom deck is stored as comma separated values on the session and
+    // is marked with the sentinel index -1
+    $customDeck = null;
+    if ((int) $cardSet === Session::CUSTOM_CARD_SET)
+    {
+      $cards = Session::parseCustomDeck($data["customDeck"] ?? "");
+      if (count($cards) < 2)
+        throw new Exception("A custom card set needs at least two cards!");
+      if (count($cards) > 20)
+        throw new Exception("A custom card set is limited to 20 cards!");
+      foreach ($cards as $card)
+        if (mb_strlen($card) > 8)
+          throw new Exception("Custom card values are limited to 8 characters!");
+      $customDeck = implode(',', $cards);
+    }
+    elseif (!isset($this->cardSets[(int) $cardSet]))
       throw new Exception("Unknown card set!");
 
     $private = !empty($data["isPrivate"]);
@@ -48,6 +66,7 @@ class SessionController extends ControllerBase
     $session = new Session();
     $session->setName($name);
     $session->setCardSet((int) $cardSet);
+    $session->setCustomDeck($customDeck);
 
     // Generate the access token and assign it to the session
     $session->setIsPrivate($private);

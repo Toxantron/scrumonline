@@ -26,9 +26,20 @@ class EstimationProphet implements IStatistic
       // Now only look at consensus
       if (!$poll->getConsensus())
         continue;
-        
+
+      // Vote values are card labels now and not every card set has a
+      // numeric average, so the poll result is not comparable. With
+      // consensus every vote of the final poll is the same card and one
+      // vote represents the result.
+      $result = null;
+      foreach ($poll->getVotes() as $finalVote) {
+        $result = $finalVote->getValue();
+        break;
+      }
+      if ($result === null)
+        continue;
+
       // Compare first estimation and final results
-      $result = $poll->getResult();    
       foreach ($firstPoll->getVotes() as $vote) {
         if ($vote->getValue() == $result) {
           // Award point to the member who was right

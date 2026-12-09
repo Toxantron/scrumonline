@@ -8,6 +8,10 @@ use Doctrine\ORM\Mapping as ORM;
  **/
 class Session
 {
+    // Sentinel value for Session::$cardSet: the session uses a custom deck
+    // stored in Session::$customDeck instead of an index into $cardSets
+    const CUSTOM_CARD_SET = -1;
+
     /** @ORM\Id @ORM\Column(type="integer") @ORM\GeneratedValue **/
     protected $id;
   
@@ -22,6 +26,9 @@ class Session
 
     /** @ORM\Column(type="integer") **/ 
     protected $cardSet;
+
+    /** @ORM\Column(type="string", length=192, nullable=true) **/
+    protected $customDeck;
   
     /** @ORM\Column(type="datetime") **/ 
     protected $lastAction;
@@ -80,6 +87,16 @@ class Session
         $this->cardSet = $cardSet;
     }
 
+    // Getter and setter for customDeck field
+    public function getCustomDeck()
+    {
+        return $this->customDeck;
+    }
+    public function setCustomDeck($customDeck)
+    {
+        $this->customDeck = $customDeck;
+    }
+
     // Getter and setter for lastAction field
     public function getLastAction()
     {
@@ -110,5 +127,25 @@ class Session
     public function setCurrentPoll($currentPoll)
     {
         $this->currentPoll = $currentPoll;
+    }
+
+    // Parse a comma separated custom deck into a list of trimmed card values.
+    // Empty entries are dropped, e.g. "1, 2,,3" becomes ['1', '2', '3'].
+    public static function parseCustomDeck($deck)
+    {
+        $cards = array_map('trim', explode(',', (string) $deck));
+        return array_values(array_filter($cards, function ($card) {
+            return $card !== '';
+        }));
+    }
+
+    // Resolve the card values of this session against the configured card
+    // sets from config.php. Custom sessions parse their customDeck, all
+    // others look up the configured set by index.
+    public function resolveCardSet(array $configuredCardSets)
+    {
+        if ((int) $this->cardSet === self::CUSTOM_CARD_SET)
+            return self::parseCustomDeck($this->customDeck);
+        return $configuredCardSets[$this->cardSet] ?? [];
     }
 }

@@ -50,12 +50,19 @@ It might be boring to type all the credentials over and over again. You can hard
 * if you can not find it, just copy the code below, paste to `src/config.php` and fill in with your values:
 ```php
 $jiraConfiguration = [
-    'base_url' => '',
-    'username' => '',
-    'password' => '',
-    'project' => '',
-    'jql' => '',
+    'base_url' => null,
+    'issue-limit' => 15,
+    'disable_jira_fields' => false,
+    'username' => null,
+    'password' => null,
+    'project' => null,
+    'jql' => null,
 ];
 ```
+
+`issue-limit` caps the number of issues loaded per request and `disable_jira_fields`
+hides the base url and project inputs in the master view: with it enabled the
+configuration is expected to ship base url, project and a complete JQL query,
+and the form only sends username, password and JQL.
 
 Even if you hardcode your JIRA configuration, you can still override i.e. project during planning. Just fill in project name in `Project` field - it will override value from `$jiraConfiguration` variable.

@@ -29,9 +29,11 @@ Design decisions, already made — do not re-litigate them while executing a ste
    card values for a session, either from `$cardSets[$session->cardSet]` or by
    parsing `customDeck`. All PHP code must use this instead of touching
    `$this->cardSets[$session->getCardSet()]` directly.
-5. **The member page renders its cards on the server** (PHP view), the client
-   JS only attaches click handlers to the already rendered DOM. There is no
-   benefit in the client side fetch of `/api/session/cardset/{id}` anymore.
+5. **The member page keeps its client side card rendering**: it fetches
+   `/api/session/cardset/{id}` and renders the cards in the browser, so page
+   rendering never touches the database. The endpoint already resolves custom
+   decks through `Session::resolveCardSet` (decision 4), so custom sessions
+   work there without changes.
 6. **Create dialog**: the card set dropdown gets a `Custom...` entry. When it
    is selected, a text input expands inline — the same pattern as the password
    field that expands for private sessions (`#create-password-group`).
@@ -41,9 +43,9 @@ Design decisions, already made — do not re-litigate them while executing a ste
 Work through the steps in order. Mark a step complete only when its
 verification passed. Update this checklist in the same commit as the step.
 
-- [x] Step 1 — Data model: `customDeck` column, `Vote.value` as string
-- [x] Step 2 — API: accept custom deck on create, poll endpoints work on values
-- [ ] Step 3 — Member view: server side card rendering
+- [ ] Step 1 — Data model: `customDeck` column, `Vote.value` as string
+- [ ] Step 2 — API: accept custom deck on create, poll endpoints work on values
+- [ ] Step 3 — Member view: keep client side rendering, robust card handling
 - [ ] Step 4 — Create dialog: custom card set editor
 - [ ] Step 5 — (optional) Docs and regression pass
 
@@ -495,274 +497,243 @@ the numeric result.
 
 ---
 
-## Step 3 — Member view: server side card rendering
+## Step 3 — Member view: keep client side rendering, robust card handling
 
-**Goal**: the member page (`/member/{sessionId}/{memberId}`) renders its vote
-cards in PHP. `member.js` stops fetching `/api/session/cardset/{id}` and
-instead wires click handlers onto the already rendered cards.
+**Goal**: the member page keeps its current concept: it fetches the card set
+of its session from `/api/session/cardset/{id}` and renders the cards in the
+browser. Page rendering must not touch the database, so nothing changes in
+`src/index.php` or `src/views/member.php`. The endpoint already resolves
+custom decks through `Session::resolveCardSet` (concept 4), so custom sessions
+are served there without changes. The only adjustment custom decks require:
+the page JS must stop addressing cards through CSS attribute selectors, which
+break on arbitrary card labels (a `"` or `\` inside a value makes
+`querySelectorAll` throw a `SyntaxError`), and keep direct element references
+instead.
 
-**Prerequisites**: Steps 1–2 complete (custom sessions exist and votes are
-values).
+**Prerequisites**: Steps 1–2 complete (custom sessions exist and the cardset
+endpoint resolves them).
 
 **Files to change**:
 
-- `src/index.php`
-- `src/views/member.php`
 - `src/js/pages/member.js`
 
-The `/api/session/cardset/{id}` endpoint stays in place (it still works for
-custom sessions), the member page simply no longer uses it.
+No PHP files, no templates, no endpoints change.
 
-### 3.1 `src/index.php` — load the cards for the member page
+### 3.1 `src/js/pages/member.js` — `loadCards()` stores the rendered element
 
-Insert this block right before the final `include 'views/layout.php';`:
+Keep the fetch, the template rendering, the decoded labels, and the polling
+start exactly as they are. Only attach the rendered card element to the card
+entry, so the functions below never query the DOM by data attribute again.
+Replace
 
-```php
-// The member page renders its vote cards on the server, so resolve the
-// card set of the session here
-$cards = [];
-if ($page === 'member' && $sessionId !== null)
-{
-    require_once __DIR__ . '/bootstrap.php';
+```js
+      // The API returns the plain card labels of the session card set
+      cards = response.map(label => ({ value: label, label }));
+
+      // Clear existing cards
+      cardsContainer.innerHTML = '';
+
+      // Render each card
+      cards.forEach(card => {
+        const cardElement = cloneTemplate('member-card-template');
+        const cardValueElement = cardElement.querySelector('[data-role="value"]');
+        const cardContainer = cardElement.querySelector('[data-role="card"]');
+
+        if (cardValueElement && cardContainer) {
+          // Set card label with decoded entities
+          setText(cardValueElement, decodeEntities(card.label));
+
+          // Store raw value in data attribute
+          cardContainer.dataset.value = card.value;
+
+          // Add click handler
+          cardContainer.addEventListener('click', () => handleCardClick(card));
+
+          cardsContainer.appendChild(cardElement);
+        }
+      });
+```
+
+with:
+
+```js
+      // Clear existing cards
+      cardsContainer.innerHTML = '';
+
+      // Render each card and remember its element. Custom decks allow
+      // arbitrary card labels, so later code must not query the DOM by
+      // data attribute.
+      cards = [];
+      response.forEach(label => {
+        const card = { value: label, label, element: null };
+
+        const cardElement = cloneTemplate('member-card-template');
+        const cardValueElement = cardElement.querySelector('[data-role="value"]');
+        const cardContainer = cardElement.querySelector('[data-role="card"]');
+
+        if (cardValueElement && cardContainer) {
+          // Set card label with decoded entities
+          setText(cardValueElement, decodeEntities(card.label));
+
+          // Store raw value in data attribute
+          cardContainer.dataset.value = card.value;
+
+          // Add click handler
+          cardContainer.addEventListener('click', () => handleCardClick(card));
+
+          card.element = cardContainer;
+          cards.push(card);
+
+          cardsContainer.appendChild(cardElement);
+        }
+      });
+```
+
+`handleCardClick` stays as it is (it only compares `card.value`), and the
+`data-value` attribute stays on the card for styling and debugging.
+
+### 3.2 `placeVote(card)` and `removeVote()` — use the stored element
+
+Both functions currently re-query the DOM with
+`$$('.card[data-value="' + value + '"]')`, which throws on card labels
+containing `"` or `\`. Use the stored element reference instead. Replace both
+functions with:
+
+```js
+  async function placeVote(card) {
+    if (voting) return;
+
+    voting = true;
+
+    // Clear any previous error
+    clearError();
+
+    const cardElement = card.element;
+
     try {
-        $memberSession = $entityManager->find('Session', $sessionId);
-        if ($memberSession !== null)
-            $cards = $memberSession->resolveCardSet($cardSets ?? []);
-    } catch (Exception $e) {
-        $cards = [];
+      // Mark as active
+      toggleClass(cardElement, 'active', true);
+      // Remove confirmed class if present
+      toggleClass(cardElement, 'confirmed', false);
+
+      // Make the API request
+      await post(`/api/poll/vote/${sessionId}/${memberId}`, { vote: card.value });
+
+      // If successful, mark as confirmed
+      currentCard = card;
+
+      // A new vote replaces the previous one, so clear the selection on
+      // every card before confirming this one
+      cards.forEach(other => {
+        toggleClass(other.element, 'active', false);
+        toggleClass(other.element, 'confirmed', false);
+      });
+      toggleClass(cardElement, 'confirmed', true);
+    } catch (error) {
+      // On failure, restore UI state
+      toggleClass(cardElement, 'active', false);
+
+      // Show error
+      showError(`Failed to place vote: ${error.message}`);
+    } finally {
+      voting = false;
     }
-}
+  }
+
+  async function removeVote() {
+    if (voting || !currentCard) return;
+
+    voting = true;
+
+    // Clear any previous error
+    clearError();
+
+    const cardElement = currentCard.element;
+
+    try {
+      // Mark as active during removal
+      toggleClass(cardElement, 'active', true);
+
+      // Make the API request
+      await deleteRequest(`/api/poll/vote/${sessionId}/${memberId}`);
+
+      // Clear current card
+      currentCard = null;
+
+      // Update UI for successful removal
+      toggleClass(cardElement, 'active', false);
+      toggleClass(cardElement, 'confirmed', false);
+    } catch (error) {
+      // On failure, restore UI state
+      toggleClass(cardElement, 'active', false);
+
+      // Show error
+      showError(`Failed to remove vote: ${error.message}`);
+    } finally {
+      voting = false;
+    }
+  }
 ```
 
-Notes:
+### 3.3 `resetCards()` — iterate the stored mapping
 
-- `bootstrap.php` is `require_once`d and also loads `config.php` (already
-  loaded, so the second require is a no-op) and creates `$entityManager` —
-  exactly what the API entrypoint does per request, so this is consistent
-  with the rest of the stack.
-- `$cardSets` is in scope because `config.php` was required at the top of
-  `index.php`.
-- A broken or unknown session must not 500 the page: hence the try/catch and
-  the empty fallback. The member page already handles missing membership in
-  JS via `membercheck`.
+Replace `$$('.card')` with the stored mapping:
 
-### 3.2 `src/views/member.php` — render the cards
+```js
+  function resetCards() {
+    // Clear current card
+    currentCard = null;
 
-Replace the empty cards container **and** delete the now unused
-`<template id="member-card-template">` block. From:
-
-```php
-<div id="member-error" class="alert alert-danger" hidden></div>
-<div id="member-cards" class="row"></div>
-
-<template id="member-card-template">
-  <div class="col-lg-2 col-md-3 col-xs-4">
-    <div class="card-container">
-      <div class="card selectable" data-role="card">
-        <div class="inner">
-          <span class="card-label" data-role="value"></span>
-        </div>
-      </div>
-    </div>
-  </div>
-</template>
+    // Reset all card states
+    cards.forEach(card => {
+      toggleClass(card.element, 'active', false);
+      toggleClass(card.element, 'confirmed', false);
+    });
+  }
 ```
 
-to:
-
-```php
-<div id="member-error" class="alert alert-danger" hidden></div>
-<div id="member-cards" class="row">
-  <?php foreach (($cards ?? []) as $card): ?>
-  <div class="col-lg-2 col-md-3 col-xs-4">
-    <div class="card-container">
-      <div class="card selectable" data-role="card" data-value="<?= htmlspecialchars($card, ENT_QUOTES, 'UTF-8') ?>">
-        <div class="inner">
-          <span class="card-label"><?= htmlspecialchars(html_entity_decode($card, ENT_QUOTES | ENT_HTML5, 'UTF-8'), ENT_QUOTES, 'UTF-8') ?></span>
-        </div>
-      </div>
-    </div>
-  </div>
-  <?php endforeach; ?>
-</div>
-```
-
-Important contract details:
-
-- `data-value` must contain the **raw** card value exactly as stored in the
-  card set (e.g. the literal `&#9749;`), because `member.js` sends it back
-  verbatim as the vote and the server validates it against the raw values.
-  `htmlspecialchars` on output preserves that round trip.
-- The visible label is entity **decoded** (like `home.php` does for the card
-  set dropdown) so `&#9749;` shows as a coffee cup.
-- Keep the `data-role="card"` contract and the column classes; they are part
-  of the CSS and JS contract.
-
-### 3.3 `src/js/pages/member.js` — wire the rendered cards
-
-1. **Imports**: remove the now unused `cloneTemplate` and `decodeEntities`
-   from the `../lib/dom.js` import (keep `$`, `$$`, `setText`, `setHidden`,
-   `toggleClass`, `safeUrl`).
-
-2. **Replace `loadCards()` entirely** with a DOM collector. The cards are
-   already in the document; we only keep a `value → element` mapping and
-   attach the click handlers:
-
-   ```js
-   /**
-    * Collect the server rendered cards from the DOM
-    */
-   function collectCards() {
-     cards = $$('#member-cards [data-role="card"]').map(cardElement => ({
-       value: cardElement.dataset.value,
-       element: cardElement
-     }));
-   
-     cards.forEach(card => {
-       card.element.addEventListener('click', () => handleCardClick(card));
-     });
-   }
-   ```
-
-   `handleCardClick` stays as it is (it only compares `card.value`).
-
-3. **`placeVote(card)` / `removeVote()`**: stop re-querying cards with
-   `$$('.card[data-value="..."]')` — attribute selectors are fragile with
-   arbitrary card labels (`?`, `1/2`, unicode). Use the stored element
-   reference instead. Replace both functions with:
-
-   ```js
-   async function placeVote(card) {
-     if (voting) return;
-   
-     voting = true;
-   
-     // Clear any previous error
-     clearError();
-   
-     const cardElement = card.element;
-   
-     try {
-       // Mark as active
-       toggleClass(cardElement, 'active', true);
-       // Remove confirmed class if present
-       toggleClass(cardElement, 'confirmed', false);
-   
-       // Make the API request
-       await post(`/api/poll/vote/${sessionId}/${memberId}`, { vote: card.value });
-   
-       // If successful, mark as confirmed
-       currentCard = card;
-   
-       // A new vote replaces the previous one, so clear the selection on
-       // every card before confirming this one
-       cards.forEach(other => {
-         toggleClass(other.element, 'active', false);
-         toggleClass(other.element, 'confirmed', false);
-       });
-       toggleClass(cardElement, 'confirmed', true);
-     } catch (error) {
-       // On failure, restore UI state
-       toggleClass(cardElement, 'active', false);
-   
-       // Show error
-       showError(`Failed to place vote: ${error.message}`);
-     } finally {
-       voting = false;
-     }
-   }
-   
-   async function removeVote() {
-     if (voting || !currentCard) return;
-   
-     voting = true;
-   
-     // Clear any previous error
-     clearError();
-   
-     const cardElement = currentCard.element;
-   
-     try {
-       // Mark as active during removal
-       toggleClass(cardElement, 'active', true);
-   
-       // Make the API request
-       await deleteRequest(`/api/poll/vote/${sessionId}/${memberId}`);
-   
-       // Clear current card
-       currentCard = null;
-   
-       // Update UI for successful removal
-       toggleClass(cardElement, 'active', false);
-       toggleClass(cardElement, 'confirmed', false);
-     } catch (error) {
-       // On failure, restore UI state
-       toggleClass(cardElement, 'active', false);
-   
-       // Show error
-       showError(`Failed to remove vote: ${error.message}`);
-     } finally {
-       voting = false;
-     }
-   }
-   ```
-
-4. **`resetCards()`**: iterate the stored mapping instead of `$$('.card')`:
-
-   ```js
-   function resetCards() {
-     // Clear current card
-     currentCard = null;
-   
-     // Reset all card states
-     cards.forEach(card => {
-       toggleClass(card.element, 'active', false);
-       toggleClass(card.element, 'confirmed', false);
-     });
-   }
-   ```
-
-5. **`init()`**: replace `await loadCards();` with:
-
-   ```js
-       // Collect the server rendered cards and start polling
-       collectCards();
-   
-       if (cards.length > 0) {
-         startPolling();
-       } else {
-         showError('No cards available for this session!');
-       }
-   ```
-
-Everything else in `member.js` (poller, topic rendering, leave, membership
-checks) stays untouched.
+Everything else in `member.js` (imports, `loadCards()` fetch, poller, topic
+rendering, leave, membership checks) stays untouched.
 
 ### 3.4 Verify
 
-1. `php -l` on the changed PHP files (WSL). No JS linter exists; check the
-   browser console instead.
+1. No PHP changed, so there is nothing to lint; watch the browser console for
+   JS errors instead.
 2. `docker compose up --build`.
-3. Open a member page in the browser. **View source** (or DevTools → Elements
-   before JS runs): the cards must be present in the HTML with correct
-   `data-value` attributes. Network tab: there must be **no** request to
-   `/api/session/cardset/...` anymore.
-4. Full vote round trip: place a vote (card turns green/confirmed), click it
-   again to retract, let the master reveal. Entity-coded sets (coffee cup,
-   shrug) must display the symbol, not the entity text.
-5. Regression: a session whose member was removed must still redirect to
-   `/removal`; leaving via the X button must still work.
+3. Create a custom session via the API (WSL):
+
+   ```bash
+   wsl -e bash -lc "curl -s -i -X POST http://localhost:8001/api/session/create -H 'Content-Type: application/json' -d '{\"name\":\"custom-member\",\"cardSet\":-1,\"customDeck\":\"S,M,L,XL,?,1/2\"}'"
+   ```
+
+   Join it as member in a second browser profile. The cards must render from
+   the endpoint response as before: the page source still contains the empty
+   cards container and the template, and the network tab shows exactly one
+   request to `/api/session/cardset/{id}` on load.
+4. Vote `L`, retract it, vote `?` and `1/2`; the master sees the right cards,
+   the poll closes when all members voted, and reveal works (non-numeric deck
+   takes the result 0 path from Step 2).
+5. Attribute-selector robustness: create a second custom session whose deck
+   consists of a quote and a backslash — the JSON body is
+   `{"name":"quotes","cardSet":-1,"customDeck":"\",\\"}`, sendable via curl or
+   from the browser console with
+   `JSON.stringify({ name: 'quotes', cardSet: -1, customDeck: '",\\' })`.
+   Voting on either card must work; before this step the click handler threw
+   a `SyntaxError` from the attribute selector.
+6. Regression: a session from a configured set (e.g. the coffee cup set with
+   `&#9749;`) still renders the symbol via `decodeEntities` and votes fine; a
+   removed member still redirects to `/removal`; leaving via the X button
+   still works.
 
 ### 3.5 Commit
 
 ```
-refactor(member): render vote cards on the server
+refactor(member): vote via stored card elements
 
-The member page knows its session id when the view is rendered, so the
-cards no longer need a client side fetch of the card set endpoint. The
-page JS only attaches click handlers to the rendered cards and keeps
-element references instead of querying by data attribute, which is also
-robust for arbitrary card labels.
+The member page keeps its client side card set fetch, so page rendering
+stays free of database access. Custom decks allow arbitrary card labels
+which can break CSS attribute selectors, so voting now uses the element
+reference stored on each card.
 ```
 
 ---
@@ -912,9 +883,9 @@ Add the collapsible editor group directly **after** the whole card set
 3. Create a session named e.g. `tshirts` with `Custom...` and input
    `XXS, XS, S, M, L, XL, XXL, ?`. You are redirected to the master page.
 4. Join as member (second browser profile): the member page shows exactly the
-   custom cards (server rendered, Step 3). Vote `M`, master sees `M`, poll
-   closes with all votes, reveal works, no numeric average is shown as garbage
-   (result 0 path from Step 2).
+   custom cards (rendered from the cardset endpoint, Step 3). Vote `M`, master
+   sees `M`, poll closes with all votes, reveal works, no numeric average is
+   shown as garbage (result 0 path from Step 2).
 5. Error paths: submit with one card / 21 cards / a 9-character card / empty
    input → inline client
    error, no request. Bypass the UI with curl (empty `customDeck`) → HTTP 400.
@@ -942,8 +913,9 @@ deck support.
 **Prerequisites**: Steps 1–4 complete.
 
 1. `AGENTS.md`: update the "Change map" and "Models" rows that mention the
-   card set index (session model now has `customDeck`, member cards are
-   server rendered, `session/cardset` is no longer used by the member page).
+   card set index (the session model now has `customDeck`, votes store card
+   labels; the member page still fetches `session/cardset`, which now resolves
+   custom decks).
 2. `doc/Developer-Documentation.md` / `README.md`: grep for "card set" and
    mention the custom deck option where the configured sets are described.
 3. Full regression checklist in one run:

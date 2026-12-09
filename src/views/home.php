@@ -31,8 +31,11 @@ $sets = $cardSets ?? [];
             </div>
           </div>
           <div class="form-group">
-            <label>Cards: <a target="_blank" href="<?= $src ?>/src/sample-config.php#L17" rel="noopener noreferrer">?</a></label>
-            <div class="dropdown">
+            <div class="clearfix">
+              <label class="pull-left">Cards: <a target="_blank" href="<?= $src ?>/src/sample-config.php#L17" rel="noopener noreferrer">?</a></label>
+              <label class="pull-right"><input type="checkbox" id="create-custom"> Custom cards</label>
+            </div>
+            <div class="dropdown" id="create-card-set-dropdown">
               <button id="create-card-set" class="btn btn-default dropdown-toggle" type="button" data-action="toggle-dropdown" aria-haspopup="true" aria-expanded="false">
                 <span id="create-card-set-label"><?= isset($sets[0]) ? htmlspecialchars(html_entity_decode(implode(',', $sets[0]), ENT_QUOTES | ENT_HTML5, 'UTF-8')) : 'No card sets available' ?></span>
                 <span class="caret"></span>
@@ -44,6 +47,12 @@ $sets = $cardSets ?? [];
                   </li>
                 <?php endforeach; ?>
               </ul>
+            </div>
+            <div id="create-custom-group" hidden>
+              <div class="has-feedback">
+                <input type="text" id="create-custom-deck" class="form-control" name="create-custom-deck" aria-label="Custom cards (comma separated)" placeholder="1, 2, 3, 5, 8, 13, 21, 34, 55, 89">
+                <span id="create-custom-error" class="glyphicon glyphicon-remove form-control-feedback" aria-hidden="true" hidden></span>
+              </div>
             </div>
           </div>
           <div class="form-group">

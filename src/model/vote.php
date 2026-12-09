@@ -11,7 +11,7 @@ class Vote
     /** @ORM\Id @ORM\Column(type="integer") @ORM\GeneratedValue **/
     protected $id;
   
-    /** @ORM\Column(type="float") **/
+    /** @ORM\Column(type="string", length=8) **/
     protected $value;
   
     /** @ORM\Column(type="boolean") **/

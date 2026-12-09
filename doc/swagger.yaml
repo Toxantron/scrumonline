@@ -447,6 +447,14 @@ definitions:
         format: int64
       name:
         type: string
+      cardSet:
+        type: integer
+        description: Index of the card set to use, or -1 for a custom deck
+      customDeck:
+        type: string
+        description: >-
+          Comma separated card values of a custom deck. Only evaluated
+          when cardSet is -1.
       isPrivate:
         type: boolean
       requiresPassword:

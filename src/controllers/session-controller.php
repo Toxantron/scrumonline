@@ -84,6 +84,7 @@ class SessionController extends ControllerBase
     if ($method == "DELETE")
     {
       $this->removeMember($memberId);
+      return new BoolResponse(true); // Return success response
     }
   }
   

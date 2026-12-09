@@ -1,0 +1,179 @@
+/**
+ * Initialize the create session form functionality
+ */
+export function initCreateSession() {
+  const form = document.getElementById('create-session-form');
+  if (!form) return;
+
+  // Get form elements
+  const nameInput = document.getElementById('create-name');
+  const cardSetMenu = document.getElementById('create-card-set-menu');
+  const cardSetLabel = document.getElementById('create-card-set-label');
+  const privateCheckbox = document.getElementById('create-private');
+  const passwordInput = document.getElementById('create-password');
+  const nameGroup = document.getElementById('create-name-group');
+  const passwordGroup = document.getElementById('create-password-group');
+  const nameError = document.getElementById('create-name-error');
+  const passwordError = document.getElementById('create-password-error');
+  const submitButton = document.getElementById('create-submit');
+  const errorDiv = document.getElementById('create-error');
+
+  // State
+  let selectedIndex = 0;
+
+  // Helper functions
+  function setError(group, errorElement, message) {
+    if (message) {
+      group.classList.add('has-error');
+      errorElement.hidden = false;
+      errorElement.setAttribute('aria-invalid', 'true');
+    } else {
+      group.classList.remove('has-error');
+      errorElement.hidden = true;
+      errorElement.removeAttribute('aria-invalid');
+    }
+  }
+
+  function clearErrors() {
+    setError(nameGroup, nameError, '');
+    setError(passwordGroup, passwordError, '');
+    errorDiv.hidden = true;
+    errorDiv.textContent = '';
+  }
+
+  function showPasswordGroup() {
+    passwordGroup.hidden = false;
+  }
+
+  function hidePasswordGroup() {
+    passwordGroup.hidden = true;
+  }
+
+  function setSubmitDisabled(disabled) {
+    submitButton.disabled = disabled;
+  }
+
+  // Initialize card set dropdown
+  if (cardSetMenu) {
+    const menuItems = cardSetMenu.querySelectorAll('li');
+    
+    // Set initial selected index to first item
+    if (menuItems.length > 0) {
+      selectedIndex = 0;
+      menuItems[0].classList.add('active');
+    }
+    
+    // Add event listeners for menu items
+    menuItems.forEach((item, index) => {
+      const link = item.querySelector('a.selectable');
+      if (link) {
+        link.addEventListener('click', (e) => {
+          e.preventDefault();
+          
+          // Remove active class from all items
+          menuItems.forEach(i => i.classList.remove('active'));
+          
+          // Add active class to clicked item
+          item.classList.add('active');
+          
+          // Update selected index
+          selectedIndex = index;
+          
+          // Update label
+          const cardSetText = link.textContent;
+          if (cardSetText) {
+            cardSetLabel.textContent = cardSetText;
+          }
+          
+          // Close dropdown
+          const dropdown = cardSetMenu.parentElement;
+          dropdown.classList.remove('open');
+        });
+      }
+    });
+  }
+
+  // Private checkbox toggle
+  if (privateCheckbox && passwordGroup) {
+    privateCheckbox.addEventListener('change', () => {
+      if (privateCheckbox.checked) {
+        showPasswordGroup();
+      } else {
+        hidePasswordGroup();
+      }
+    });
+  }
+
+  // Input event handlers
+  nameInput.addEventListener('input', () => {
+    clearErrors();
+  });
+
+  passwordInput.addEventListener('input', () => {
+    clearErrors();
+  });
+
+  // Form submission
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    clearErrors();
+    
+    const name = (nameInput.value || '').trim();
+    const isPrivate = privateCheckbox.checked;
+    const password = (passwordInput.value || '').trim();
+    
+    // Validate inputs
+    let valid = true;
+    
+    if (!name) {
+      setError(nameGroup, nameError, 'Please enter a session name');
+      valid = false;
+    }
+    
+    if (isPrivate && !password) {
+      setError(passwordGroup, passwordError, 'Please enter a password');
+      valid = false;
+    }
+    
+    if (!valid) return;
+    
+    // Disable submit button during request
+    setSubmitDisabled(true);
+    
+    try {
+      const body = {
+        name,
+        cardSet: selectedIndex,
+        isPrivate,
+        password: isPrivate ? password : undefined
+      };
+      
+      const response = await fetch('/api/session/create', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+      
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        errorDiv.textContent = data.error || 'An error occurred';
+        errorDiv.hidden = false;
+        return;
+      }
+      
+      const result = await response.json();
+      
+      // Navigate to session page
+      window.location.href = `/session/${result.value}`;
+    } catch (error) {
+      errorDiv.textContent = 'An error occurred';
+      errorDiv.hidden = false;
+    } finally {
+      setSubmitDisabled(false);
+    }
+  });
+}

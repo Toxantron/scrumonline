@@ -29,8 +29,8 @@ class PollController extends ControllerBase
     if (!$this->verifyToken($session, $member->getName()))
       return;
 
-    // Reject votes if poll is completed
-    if($currentPoll == null || $currentPoll->getResult() > 0)
+    // Reject votes if poll is completed (result < 0 means the poll is open)
+    if($currentPoll == null || $currentPoll->getResult() >= 0)
       throw new Exception("Can not modify non-existing or completed poll!");
 
     $method = $_SERVER['REQUEST_METHOD'];
@@ -63,14 +63,14 @@ class PollController extends ControllerBase
       $match->setMember($member);
     }
 
-    // Set value, only cards of the session card set are valid votes
+    // Set value, only cards of the session card set are valid votes.
+    // The vote stores the card value itself, not an index into the card set.
     $data = $this->jsonInput();
     $cardSet = $this->getCardSet($session);
-    $indices = array_flip($cardSet);
     $voteValue = (string) ($data["vote"] ?? "");
-    if (!isset($indices[$voteValue]))
+    if (!in_array($voteValue, $cardSet, true))
       throw new Exception("Invalid vote value!");
-    $match->setValue($indices[$voteValue]);
+    $match->setValue($voteValue);
     
     // Evaluate the poll
     if(SessionEvaluation::evaluatePoll($session, $currentPoll))
@@ -157,7 +157,6 @@ class PollController extends ControllerBase
     }
 
     // Members votes
-    $cardSet = $this->getCardSet($session);
     $query = $this->entityManager
       ->createQuery('SELECT m.id, m.name, v.value, v.highlighted FROM \Member m LEFT JOIN m.votes v WITH (v.member = m AND v.poll = ?1) WHERE m.session = ?2')
       ->setParameter(1, $currentPoll)
@@ -165,7 +164,7 @@ class PollController extends ControllerBase
     $result = $query->getArrayResult();
     foreach($result as $vote)
     {
-      $userVote = UserVote::fromQuery($cardSet, $vote);
+      $userVote = UserVote::fromQuery($vote);
       $userVote->canDelete = $this->tokenProvided($session, $userVote->name);
       $response->votes[] = $userVote;
     }

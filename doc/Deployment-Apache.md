@@ -47,7 +47,7 @@ Without _.htaccess_:
         # Standard rule for controller and method - applies to most queries
         RewriteRule ^/api/(\w+)/(\w+) /api.php?c=$1&m=$2 [QSA]
 
-        # The angular HTML mode rewrite needs to be in the directory tag because of reasons...
+        # The HTML5 route rewrite must be in the directory tag
         # http://tltech.com/info/rewriterule-in-htaccess-vs-httpd-conf/
         <Directory /var/www/scrumonline/src>
           # Rewrite all other calls to index.php

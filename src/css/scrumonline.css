@@ -349,3 +349,21 @@ div.issue-list {
   border-style: dotted;
   border-color: rgba(255, 255, 255, 0.7);
 }
+
+[hidden] { display: none !important; }
+
+.cookie-notice {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1050;
+  max-width: 700px;
+  width: 100%;
+  padding: 15px;
+  margin: 0 10px;
+  background: #f8f8f8;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.12);
+}

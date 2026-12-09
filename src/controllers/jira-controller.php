@@ -1,15 +1,19 @@
 <?php
 
+use JiraRestApi\Configuration\ArrayConfiguration;
+use JiraRestApi\Issue\IssueService;
+use JiraRestApi\JiraException;
+
 /*
  * Jira controller class to handle all Jira operations.
  *
  * The master view posts its JIRA connection details and this controller
- * proxies the request, because browsers cannot call JIRA directly (CORS).
- * That proxy is a potential SSRF vector, so the target is validated:
- * only http(s) URLs are accepted, redirects are never followed and
- * loopback, link-local (including cloud metadata) and otherwise reserved
- * addresses are blocked. Private ranges stay reachable on purpose, since
- * on-premise JIRA servers are a valid target.
+ * proxies the request through the php-jira-rest-client library, because
+ * browsers cannot call JIRA directly (CORS). That proxy is a potential
+ * SSRF vector, so the target is validated: only http(s) URLs are accepted
+ * and loopback, link-local (including cloud metadata) and otherwise
+ * reserved addresses are blocked. Private ranges stay reachable on
+ * purpose, since on-premise JIRA servers are a valid target.
  */
 class JiraController extends ControllerBase
 {
@@ -20,11 +24,12 @@ class JiraController extends ControllerBase
     {
         // Server side defaults from config.php, overridden by the posted
         // connection details of the master view
-        $parameters = array_merge((array) $jiraConfiguration, (array) $_POST);
+        $parameters = array_replace_recursive((array) $this->jiraConfiguration, (array) $_POST);
 
         $baseUrl = rtrim((string) ($parameters['base_url'] ?? ''), '/');
         $project = (string) ($parameters['project'] ?? '');
         $jql = (string) ($parameters['jql'] ?? '');
+        $limit = (int) ($parameters['issue-limit'] ?? 15);
 
         // Only plain http(s) URLs are valid targets
         if (!filter_var($baseUrl, FILTER_VALIDATE_URL)
@@ -39,25 +44,44 @@ class JiraController extends ControllerBase
             return ["error" => "JIRA base url points to a blocked address!"];
         }
 
-        // Build the JQL query and encode it as a proper query parameter,
-        // so user input cannot inject additional URL parameters
-        $jqlQuery = 'project=' . $project;
-        if ($jql !== '')
-            $jqlQuery .= ' and ' . $jql;
-        if (stripos($jqlQuery, 'order by') === false)
-            $jqlQuery .= ' order by priority';
+        // The project scope is prepended unless the server configuration
+        // ships a complete JQL query of its own (disable_jira_fields)
+        $query = $jql;
+        if (empty($parameters['disable_jira_fields']))
+            $query = 'project = ' . $project . ' ' . $jql;
 
-        $jiraUrl = $baseUrl . '/rest/api/2/search?' . http_build_query(['jql' => $jqlQuery]);
+        if (trim($query) === '') {
+            http_response_code(400);
+            return ["error" => "JIRA query is required!"];
+        }
 
-        $client = new GuzzleHttp\Client();
-        $res = $client->request('GET', $jiraUrl, [
-            'auth' => [(string) ($parameters['username'] ?? ''), (string) ($parameters['password'] ?? '')],
-            // Never follow redirects, they could bypass the host checks above
-            'allow_redirects' => false,
-            'timeout' => 15,
+        if (stripos($query, 'order by') === false)
+            $query .= ' order by priority';
+
+        $configuration = new ArrayConfiguration([
+            'jiraHost' => $baseUrl,
+            'jiraUser' => (string) ($parameters['username'] ?? ''),
+            'jiraPassword' => (string) ($parameters['password'] ?? ''),
         ]);
-        $response = json_decode($res->getBody()->getContents(), true);
-        return $response;
+
+        try {
+            // '*' requests the full issue payload, like the raw REST call did
+            $result = (new IssueService($configuration))
+                ->search($query, '', $limit > 0 ? $limit : 15, ['*']);
+        } catch (JiraException $e) {
+            // Upstream JIRA could not be reached or rejected the query
+            http_response_code(502);
+            return ["error" => "JIRA request failed: " . $e->getMessage()];
+        }
+
+        // Re-encode the typed results as plain arrays so the master view
+        // keeps receiving the familiar JIRA issue shape
+        $issues = array_map(
+            fn ($issue) => json_decode(json_encode($issue), true),
+            $result->getIssues() ?? []
+        );
+
+        return ["issues" => $issues, "base_url" => $baseUrl];
     }
 
     // Check whether a host must not be used as JIRA target. Resolves the

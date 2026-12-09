@@ -277,8 +277,8 @@ export function initMemberPage() {
       onResult: (result) => {
         // Handle the topic update
         if (result && result.unchanged !== true) {
-          // Update timestamp
-          timestamp = Date.now();
+          // Update timestamp with the server-provided value (seconds since epoch)
+          timestamp = result.timestamp;
           
           // Check if topic has changed or poll is reopening
           if (result.votable && !votable) {
@@ -310,6 +310,12 @@ export function initMemberPage() {
           
           // Store votable state
           votable = result.votable;
+          
+          // Also handle confirmed votes if they changed
+          if (result.confirmedVotes !== undefined) {
+            // In a real implementation, this would update confirmed votes
+            // This is just a placeholder for the logic that would be needed
+          }
         }
       },
       onError: (error) => {

@@ -76,10 +76,14 @@ class JiraController extends ControllerBase
 
         // Re-encode the typed results as plain arrays so the master view
         // keeps receiving the familiar JIRA issue shape
-        $issues = array_map(
-            fn ($issue) => json_decode(json_encode($issue), true),
-            $result->getIssues() ?? []
-        );
+        $issues = array_map(static function ($issue) {
+            $issue = json_decode(json_encode($issue), true);
+            // The library maps JIRA dates to DateTime objects; the master
+            // view expects the plain date strings of the raw JIRA API
+            if (isset($issue['fields']['created']) && is_array($issue['fields']['created']))
+                $issue['fields']['created'] = $issue['fields']['created']['date'];
+            return $issue;
+        }, $result->getIssues() ?? []);
 
         return ["issues" => $issues, "base_url" => $baseUrl];
     }

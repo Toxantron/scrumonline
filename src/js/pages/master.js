@@ -162,8 +162,10 @@ function selectSource(sourceId) {
     setHidden(panel, true);
   });
   
-  // Show the selected panel
-  const selectedPanel = $(`[data-source-id="${sourceId}"]`);
+  // Show the selected panel. The tabs share the data-source-id attribute,
+  // so scope the lookup to the panel itself instead of a bare attribute
+  // selector ($ is getElementById and would never match).
+  const [selectedPanel] = $$(`.source-panel[data-source-id="${sourceId}"]`);
   if (selectedPanel) {
     setHidden(selectedPanel, false);
   }

@@ -58,28 +58,33 @@ export function initMemberPage() {
         throw new Error('Invalid card set response');
       }
       
-      // The API returns the plain card labels of the session card set
-      cards = response.map(label => ({ value: label, label }));
-      
       // Clear existing cards
       cardsContainer.innerHTML = '';
-      
-      // Render each card
-      cards.forEach(card => {
+
+      // Render each card and remember its element. Custom decks allow
+      // arbitrary card labels, so later code must not query the DOM by
+      // data attribute.
+      cards = [];
+      response.forEach(label => {
+        const card = { value: label, label, element: null };
+
         const cardElement = cloneTemplate('member-card-template');
         const cardValueElement = cardElement.querySelector('[data-role="value"]');
         const cardContainer = cardElement.querySelector('[data-role="card"]');
-        
+
         if (cardValueElement && cardContainer) {
           // Set card label with decoded entities
           setText(cardValueElement, decodeEntities(card.label));
-          
+
           // Store raw value in data attribute
           cardContainer.dataset.value = card.value;
-          
+
           // Add click handler
           cardContainer.addEventListener('click', () => handleCardClick(card));
-          
+
+          card.element = cardContainer;
+          cards.push(card);
+
           cardsContainer.appendChild(cardElement);
         }
       });
@@ -119,46 +124,37 @@ export function initMemberPage() {
    */
   async function placeVote(card) {
     if (voting) return;
-    
+
     voting = true;
-    
+
     // Clear any previous error
     clearError();
-    
-    // Get the card element to visually indicate voting
-    const cardElements = $$('.card[data-value="' + card.value + '"]');
-    
+
+    const cardElement = card.element;
+
     try {
-      if (cardElements.length > 0) {
-        const cardElement = cardElements[0];
-        // Mark as active
-        toggleClass(cardElement, 'active', true);
-        // Remove confirmed class if present
-        toggleClass(cardElement, 'confirmed', false);
-      }
-      
+      // Mark as active
+      toggleClass(cardElement, 'active', true);
+      // Remove confirmed class if present
+      toggleClass(cardElement, 'confirmed', false);
+
       // Make the API request
       await post(`/api/poll/vote/${sessionId}/${memberId}`, { vote: card.value });
-      
+
       // If successful, mark as confirmed
       currentCard = card;
-      
+
       // A new vote replaces the previous one, so clear the selection on
       // every card before confirming this one
-      $$('.card').forEach(cardElement => {
-        toggleClass(cardElement, 'active', false);
-        toggleClass(cardElement, 'confirmed', false);
+      cards.forEach(other => {
+        toggleClass(other.element, 'active', false);
+        toggleClass(other.element, 'confirmed', false);
       });
-      if (cardElements.length > 0) {
-        toggleClass(cardElements[0], 'confirmed', true);
-      }
+      toggleClass(cardElement, 'confirmed', true);
     } catch (error) {
       // On failure, restore UI state
-      if (cardElements.length > 0) {
-        const cardElement = cardElements[0];
-        toggleClass(cardElement, 'active', false);
-      }
-      
+      toggleClass(cardElement, 'active', false);
+
       // Show error
       showError(`Failed to place vote: ${error.message}`);
     } finally {
@@ -171,41 +167,31 @@ export function initMemberPage() {
    */
   async function removeVote() {
     if (voting || !currentCard) return;
-    
+
     voting = true;
-    
+
     // Clear any previous error
     clearError();
-    
-    // Get the current card element
-    const cardElements = $$('.card[data-value="' + currentCard.value + '"]');
-    
+
+    const cardElement = currentCard.element;
+
     try {
-      if (cardElements.length > 0) {
-        const cardElement = cardElements[0];
-        // Mark as active during removal
-        toggleClass(cardElement, 'active', true);
-      }
-      
+      // Mark as active during removal
+      toggleClass(cardElement, 'active', true);
+
       // Make the API request
       await deleteRequest(`/api/poll/vote/${sessionId}/${memberId}`);
-      
+
       // Clear current card
       currentCard = null;
-      
+
       // Update UI for successful removal
-      if (cardElements.length > 0) {
-        const cardElement = cardElements[0];
-        toggleClass(cardElement, 'active', false);
-        toggleClass(cardElement, 'confirmed', false);
-      }
+      toggleClass(cardElement, 'active', false);
+      toggleClass(cardElement, 'confirmed', false);
     } catch (error) {
       // On failure, restore UI state
-      if (cardElements.length > 0) {
-        const cardElement = cardElements[0];
-        toggleClass(cardElement, 'active', false);
-      }
-      
+      toggleClass(cardElement, 'active', false);
+
       // Show error
       showError(`Failed to remove vote: ${error.message}`);
     } finally {
@@ -332,12 +318,11 @@ export function initMemberPage() {
   function resetCards() {
     // Clear current card
     currentCard = null;
-    
+
     // Reset all card states
-    const cardElements = $$('.card');
-    cardElements.forEach(cardElement => {
-      toggleClass(cardElement, 'active', false);
-      toggleClass(cardElement, 'confirmed', false);
+    cards.forEach(card => {
+      toggleClass(card.element, 'active', false);
+      toggleClass(card.element, 'confirmed', false);
     });
   }
   

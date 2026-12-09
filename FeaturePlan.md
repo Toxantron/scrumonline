@@ -45,7 +45,7 @@ verification passed. Update this checklist in the same commit as the step.
 
 - [ ] Step 1 — Data model: `customDeck` column, `Vote.value` as string
 - [ ] Step 2 — API: accept custom deck on create, poll endpoints work on values
-- [ ] Step 3 — Member view: keep client side rendering, robust card handling
+- [x] Step 3 — Member view: keep client side rendering, robust card handling
 - [ ] Step 4 — Create dialog: custom card set editor
 - [ ] Step 5 — (optional) Docs and regression pass
 

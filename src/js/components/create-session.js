@@ -15,6 +15,8 @@ export function initCreateSession() {
   const passwordGroup = document.getElementById('create-password-group');
   const nameError = document.getElementById('create-name-error');
   const passwordError = document.getElementById('create-password-error');
+  const customCheckbox = document.getElementById('create-custom');
+  const cardSetDropdown = document.getElementById('create-card-set-dropdown');
   const customGroup = document.getElementById('create-custom-group');
   const customInput = document.getElementById('create-custom-deck');
   const customError = document.getElementById('create-custom-error');
@@ -54,10 +56,12 @@ export function initCreateSession() {
   }
 
   function showCustomGroup() {
+    cardSetDropdown.hidden = true;
     customGroup.hidden = false;
   }
 
   function hideCustomGroup() {
+    cardSetDropdown.hidden = false;
     customGroup.hidden = true;
   }
 
@@ -88,15 +92,8 @@ export function initCreateSession() {
           // Add active class to clicked item
           item.classList.add('active');
           
-          // Update selected index (the custom entry uses -1)
+          // Update selected index
           selectedIndex = parseInt(link.dataset.cardSet, 10);
-          
-          // The custom deck editor only expands for the custom entry
-          if (selectedIndex === -1) {
-            showCustomGroup();
-          } else {
-            hideCustomGroup();
-          }
           
           // Update label
           const cardSetText = link.textContent;
@@ -119,6 +116,22 @@ export function initCreateSession() {
         showPasswordGroup();
       } else {
         hidePasswordGroup();
+      }
+    });
+  }
+
+  // Custom cards checkbox swaps the card set dropdown for the deck input
+  if (customCheckbox && cardSetDropdown && cardSetMenu) {
+    customCheckbox.addEventListener('change', () => {
+      clearErrors();
+
+      if (customCheckbox.checked) {
+        selectedIndex = -1;
+        showCustomGroup();
+      } else {
+        const activeLink = cardSetMenu.querySelector('li.active a.selectable');
+        selectedIndex = activeLink ? parseInt(activeLink.dataset.cardSet, 10) : 0;
+        hideCustomGroup();
       }
     });
   }

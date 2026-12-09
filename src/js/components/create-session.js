@@ -15,6 +15,9 @@ export function initCreateSession() {
   const passwordGroup = document.getElementById('create-password-group');
   const nameError = document.getElementById('create-name-error');
   const passwordError = document.getElementById('create-password-error');
+  const customGroup = document.getElementById('create-custom-group');
+  const customInput = document.getElementById('create-custom-deck');
+  const customError = document.getElementById('create-custom-error');
   const submitButton = document.getElementById('create-submit');
   const errorDiv = document.getElementById('create-error');
 
@@ -37,6 +40,7 @@ export function initCreateSession() {
   function clearErrors() {
     setError(nameGroup, nameError, '');
     setError(passwordGroup, passwordError, '');
+    setError(customGroup, customError, '');
     errorDiv.hidden = true;
     errorDiv.textContent = '';
   }
@@ -47,6 +51,14 @@ export function initCreateSession() {
 
   function hidePasswordGroup() {
     passwordGroup.hidden = true;
+  }
+
+  function showCustomGroup() {
+    customGroup.hidden = false;
+  }
+
+  function hideCustomGroup() {
+    customGroup.hidden = true;
   }
 
   function setSubmitDisabled(disabled) {
@@ -76,8 +88,15 @@ export function initCreateSession() {
           // Add active class to clicked item
           item.classList.add('active');
           
-          // Update selected index
-          selectedIndex = index;
+          // Update selected index (the custom entry uses -1)
+          selectedIndex = parseInt(link.dataset.cardSet, 10);
+          
+          // The custom deck editor only expands for the custom entry
+          if (selectedIndex === -1) {
+            showCustomGroup();
+          } else {
+            hideCustomGroup();
+          }
           
           // Update label
           const cardSetText = link.textContent;
@@ -113,6 +132,10 @@ export function initCreateSession() {
     clearErrors();
   });
 
+  customInput.addEventListener('input', () => {
+    clearErrors();
+  });
+
   // Form submission
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -136,6 +159,26 @@ export function initCreateSession() {
       valid = false;
     }
     
+    // Validate the custom deck when the custom card set is selected
+    let customDeck = null;
+    if (selectedIndex === -1) {
+      const values = (customInput.value || '').split(',')
+        .map(value => value.trim())
+        .filter(value => value !== '');
+      if (values.length < 2) {
+        setError(customGroup, customError, 'Enter at least two cards');
+        valid = false;
+      } else if (values.length > 20) {
+        setError(customGroup, customError, 'Enter at most 20 cards');
+        valid = false;
+      } else if (values.some(value => value.length > 8)) {
+        setError(customGroup, customError, 'Cards are limited to 8 characters');
+        valid = false;
+      } else {
+        customDeck = values.join(',');
+      }
+    }
+    
     if (!valid) return;
     
     // Disable submit button during request
@@ -148,6 +191,10 @@ export function initCreateSession() {
         isPrivate,
         password: isPrivate ? password : undefined
       };
+      
+      if (selectedIndex === -1) {
+        body.customDeck = customDeck;
+      }
       
       const response = await fetch('/api/session/create', {
         method: 'POST',

@@ -42,7 +42,7 @@ Work through the steps in order. Mark a step complete only when its
 verification passed. Update this checklist in the same commit as the step.
 
 - [x] Step 1 — Data model: `customDeck` column, `Vote.value` as string
-- [ ] Step 2 — API: accept custom deck on create, poll endpoints work on values
+- [x] Step 2 — API: accept custom deck on create, poll endpoints work on values
 - [ ] Step 3 — Member view: server side card rendering
 - [ ] Step 4 — Create dialog: custom card set editor
 - [ ] Step 5 — (optional) Docs and regression pass

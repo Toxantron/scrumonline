@@ -8,6 +8,7 @@ class SessionEvaluation
   public static function evaluatePoll($session, $currentPoll, $force = false)
   {
     $sum = 0;
+    $numeric = true;
     $count = $currentPoll->getVotes()->count();
     
     if ($count <= 0 || $count != $session->getMembers()->count() && !$force)
@@ -15,9 +16,15 @@ class SessionEvaluation
     
     foreach($currentPoll->getVotes() as $vote)
     {
-      $sum += $vote->getValue();  
+      if (is_numeric($vote->getValue()))
+        $sum += (float) $vote->getValue();
+      else
+        $numeric = false;
     }
-    $currentPoll->setResult($sum / $count); 
+    // Only numeric card sets have a meaningful average. Non-numeric card
+    // sets (t-shirt sizes, ...) close with result 0, which still counts as
+    // a completed poll for the callers.
+    $currentPoll->setResult($numeric ? $sum / $count : 0); 
     $currentPoll->setEndTime(new DateTime());
 
     return true;
@@ -29,17 +36,19 @@ class SessionEvaluation
     include __DIR__ . "/card-frequency.php";
     
     $votes = $currentPoll->getVotes();
-    // Frequency for each card
+    // Frequency for each card value
     $frequencies = [];
-    foreach($cardSet as $key=>$card)
+    foreach($cardSet as $card)
     {
-      $frequencies[$key] = new CardFrequency($key); 
+      $frequencies[$card] = new CardFrequency($card); 
     }
     
     // Count absolute frequence
     foreach($votes as $vote)
     {
-      $frequencies[$vote->getValue()]->count++;
+      $value = (string) $vote->getValue();
+      if (isset($frequencies[$value]))
+        $frequencies[$value]->count++;
     }
   
     // Determine most common vote

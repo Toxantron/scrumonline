@@ -301,7 +301,27 @@ div.removal {
  * Plugin styles
  */
 div.issue-list {
-  max-height: 800px;
+  max-height: 400px;
+  overflow-y: scroll;
+}
+
+/*
+ * Ticketing systems can serve avatars much larger than requested
+ * (GitHub ignores the size hint for users without a profile picture),
+ * so render them at a fixed size matching the issue title instead of
+ * their natural size or the narrow column width.
+ */
+img.issue-avatar {
+  width: 50px;
+  height: 50px;
+}
+
+/*
+ * The description of a selected issue scrolls like the issue list so
+ * a long description cannot stretch the whole panel.
+ */
+div.issue-description {
+  max-height: 400px;
   overflow-y: scroll;
 }
 

@@ -52,28 +52,36 @@ registerSource('jira', ({ root, master }) => {
     // Clear previous errors
     hideError();
     
-    // Read form values
-    const baseUrl = (root.querySelector('#jira-base-url')?.value || '').trim();
-    const project = (root.querySelector('#jira-project')?.value || '').trim();
+    // Read form values. The base url and project inputs are only rendered
+    // when the server configuration does not ship them (disable_jira_fields
+    // means the config provides base url, project and a full JQL).
+    const baseUrlInput = root.querySelector('#jira-base-url');
+    const projectInput = root.querySelector('#jira-project');
+    const baseUrl = (baseUrlInput?.value || '').trim();
+    const project = (projectInput?.value || '').trim();
     const username = root.querySelector('#jira-username')?.value || '';
     const password = root.querySelector('#jira-password')?.value || '';
     const jql = root.querySelector('#jira-jql')?.value || '';
     
-    // Validate required fields
-    if (!baseUrl || !project) {
-      showError('JIRA base URL and Project are required');
+    // Validate required fields that this instance is responsible for
+    if (baseUrlInput && !baseUrl) {
+      showError('JIRA base URL is required');
+      return;
+    }
+    if (projectInput && !project) {
+      showError('Project is required');
       return;
     }
     
     try {
-      // Make API call
-      const response = await postForm('/api/jira/getIssues', {
-        base_url: baseUrl,
-        username,
-        password,
-        project,
-        jql
-      });
+      // Make API call; omit the connection fields the server provides so
+      // empty form values cannot override the server configuration
+      const payload = { username, password, jql };
+      if (baseUrlInput) {
+        payload.base_url = baseUrl;
+        payload.project = project;
+      }
+      const response = await postForm('/api/jira/getIssues', payload);
       
       // Check for errors in response
       if (response.error) {
@@ -94,8 +102,9 @@ registerSource('jira', ({ root, master }) => {
       // Select first issue or null
       state.selected = state.issues.length > 0 ? state.issues[0] : null;
       
-      // Normalize base URL (strip trailing slashes)
-      state.baseUrl = baseUrl.replace(/\/+$/, '');
+      // Normalize base URL (strip trailing slashes); the server echoes the
+      // URL it actually used, which wins over the form value
+      state.baseUrl = (response.base_url || baseUrl).replace(/\/+$/, '');
       
       // Hide config, show loaded
       setHidden(configPanel, true);

@@ -162,8 +162,10 @@ function selectSource(sourceId) {
     setHidden(panel, true);
   });
   
-  // Show the selected panel
-  const selectedPanel = $(`[data-source-id="${sourceId}"]`);
+  // Show the selected panel. The tabs share the data-source-id attribute,
+  // so scope the lookup to the panel itself instead of a bare attribute
+  // selector ($ is getElementById and would never match).
+  const [selectedPanel] = $$(`.source-panel[data-source-id="${sourceId}"]`);
   if (selectedPanel) {
     setHidden(selectedPanel, false);
   }
@@ -311,8 +313,12 @@ async function wipeSessionData(sessionId) {
 function createMasterFacade(sessionId) {
   return {
     sessionId,
-    startPoll,
-    stopPoll,
+    // Bind the session id for plugins: they call startPoll(topic,
+    // description, url) and stopPoll() without knowing the session id.
+    // Passing the raw functions would put the topic into the session id
+    // slot and request /api/poll/topic/<topic> instead of the session.
+    startPoll: (topic, description = '', url = '') => startPoll(sessionId, topic, description, url),
+    stopPoll: () => stopPoll(sessionId),
     showError
   };
 }

@@ -4,6 +4,7 @@
         "doctrine/annotations": "^2.0",
         "doctrine/orm": "^2.15.2",
         "guzzlehttp/guzzle": "^7.8",
+        "lesstif/php-jira-rest-client": "^5.16",
         "symfony/cache": "^6.4"
     },
     "autoload": {

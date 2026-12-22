@@ -8,6 +8,7 @@
   </div>
 
   <form id="jira-form" role="form">
+    <?php if (empty(($jiraConfiguration ?? [])['disable_jira_fields'])): ?>
     <div class="row">
       <div class="col-xs-12 col-md-6">
         <div class="form-group">
@@ -22,6 +23,7 @@
         </div>
       </div>
     </div>
+    <?php endif; ?>
 
     <div class="row">
       <div class="col-xs-12 col-md-6">
@@ -64,7 +66,7 @@
       <div id="jira-issue" hidden>
         <div class="row">
           <div class="col-xs-1">
-            <img id="jira-avatar" alt="" hidden>
+            <img id="jira-avatar" class="issue-avatar" alt="" hidden>
           </div>
           <div class="col-xs-11">
             <h2><a id="jira-key-link" href="#" target="_blank" rel="noopener noreferrer"><span id="jira-key"></span></a>: <span id="jira-summary"></span></h2>
@@ -75,7 +77,7 @@
           <div class="panel-heading">
             <span id="jira-creator"></span> created issue on <span id="jira-created"></span>
           </div>
-          <div id="jira-description" class="panel-body" style="white-space: pre-line"></div>
+          <div id="jira-description" class="panel-body issue-description" style="white-space: pre-line"></div>
         </div>
 
         <button type="button" id="jira-start" class="btn btn-default">Start</button>

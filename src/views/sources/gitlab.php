@@ -49,7 +49,7 @@
       <div id="gitlab-issue" hidden>
         <div class="row">
           <div class="col-xs-1">
-            <img id="gitlab-avatar" alt="" style="width: 100%" hidden>
+            <img id="gitlab-avatar" class="issue-avatar" alt="" hidden>
           </div>
           <div class="col-xs-11">
             <h2><a id="gitlab-title-link" href="#" target="_blank" rel="noopener noreferrer"><span id="gitlab-title"></span></a></h2>

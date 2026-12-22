@@ -305,6 +305,16 @@ div.issue-list {
   overflow-y: scroll;
 }
 
+/*
+ * Ticketing systems can serve avatars larger than requested (GitHub
+ * ignores the size hint for users without a profile picture), so keep
+ * them inside their column.
+ */
+img.issue-avatar {
+  max-width: 100%;
+  height: auto;
+}
+
 .github-fork-ribbon-wrapper {
   width: 150px;
   height: 150px;

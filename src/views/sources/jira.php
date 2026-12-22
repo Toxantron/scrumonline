@@ -66,7 +66,7 @@
       <div id="jira-issue" hidden>
         <div class="row">
           <div class="col-xs-1">
-            <img id="jira-avatar" alt="" hidden>
+            <img id="jira-avatar" class="issue-avatar" alt="" hidden>
           </div>
           <div class="col-xs-11">
             <h2><a id="jira-key-link" href="#" target="_blank" rel="noopener noreferrer"><span id="jira-key"></span></a>: <span id="jira-summary"></span></h2>

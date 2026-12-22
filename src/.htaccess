@@ -4,11 +4,15 @@ RewriteBase /
 RewriteRule ^\.htaccess$ - [F]
 
 # Rule that includes session and member id
-RewriteRule api\/(\w+)\/(\w+)\/(\d+)\/(\d+) api.php?c=$1&m=$2&id=$3&mid=$4 [QSA]
+RewriteRule ^api\/(\w+)\/(\w+)\/(\d+)\/(\d+)$ api.php?c=$1&m=$2&id=$3&mid=$4 [QSA]
 # Rule that includes a session or member id, mostly used for HTTP GET
-RewriteRule api\/(\w+)\/(\w+)\/(\d+) api.php?c=$1&m=$2&id=$3 [QSA]
+RewriteRule ^api\/(\w+)\/(\w+)\/(\d+)$ api.php?c=$1&m=$2&id=$3 [QSA]
 # Standard rule for controller and method - applies to most queries
-RewriteRule api\/(\w+)\/(\w+) api.php?c=$1&m=$2 [QSA]
+RewriteRule ^api\/(\w+)\/(\w+)$ api.php?c=$1&m=$2 [QSA]
+# Anything else below /api/ is not a valid endpoint: api.php answers
+# unknown endpoints with a JSON 404 instead of the malformed path
+# reaching a controller method without its arguments
+RewriteRule ^api\/ api.php [QSA,L]
 
 # Rewrite all other calls to index.php
 RewriteCond %{REQUEST_FILENAME} !-f 

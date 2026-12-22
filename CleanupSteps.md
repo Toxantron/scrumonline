@@ -135,22 +135,47 @@ proposals that have not been started.
   configuration from the config volume.`); removing it restored the
   image-built configuration.
 
-## Follow-up ideas
-
 ### API and docs drift (`doc/swagger.yaml` vs. code)
 
-- [ ] `/session/create` response is declared as `Session` but the endpoint
-  returns `NumericResponse` (`{"value": id}`).
-- [ ] `/session/wipe/{id}` is documented as GET but the client POSTs.
-- [ ] `/jira/getIssues` is documented as GET with formData; it should be POST.
-- [ ] `/session/check/{id}` request body has a property named `path`; it
-  should be `password`.
-- [ ] `Session.membercount` vs. the actual `memberCount` response key.
-- [ ] `PollResponse`/`TopicResponse` are declared as arrays, but the endpoints
-  return objects.
-- [ ] The spec hardcodes `host: www.scrumpoker.online`.
-- [ ] Add a swagger lint/validation step (or generate the spec from the code)
-  to CI so the spec stops drifting.
+- The `/session/create` response is declared as `NumericResponse`
+  (`{"value": id}`) instead of a `Session` object, matching the endpoint.
+- `/session/wipe/{id}` is documented as POST, matching the client call.
+- `/jira/getIssues` is documented as POST with form data instead of GET.
+- The `/session/check/{id}` request body property is named `password`
+  (was `path`).
+- `Session.membercount` is renamed to `memberCount`, the key the endpoint
+  actually returns.
+- The `PollResponse` and `TopicResponse` responses are declared as single
+  objects; both endpoints return an object, not an array.
+- Removed the hardcoded `host: www.scrumpoker.online`, so the spec resolves
+  against any deployment.
+- Added `.github/workflows/swagger-lint.yml`: a CI job that validates the
+  spec with the Redocly CLI (minimal ruleset - the legacy Swagger 2.0
+  document with cookie auth does not fit the recommended style rules)
+  whenever the spec or the workflow changes.
+- Fixed a startup bug found during verification: the Doctrine proxy classes
+  live in the container filesystem but were only generated during the
+  first-run schema creation, so a container recreated against an existing
+  database (e.g. `docker compose up --build`) missed them and every session
+  lookup died with a fatal proxy error. `entrypoint.sh` now regenerates the
+  proxies on every start.
+
+### Verification
+
+- The updated spec passes the exact CI command
+  (`npx @redocly/cli@2 lint --extends=minimal doc/swagger.yaml`) inside a
+  Node 22 container.
+- `docker compose up -d --build` recreates the app container against the
+  existing database; the entrypoint regenerates the proxies and the app
+  starts.
+- End-to-end: session created (`{"value": id}`), member joined, poll
+  started, vote placed and round-tripped through `poll/current`;
+  `poll/current` and `poll/topic` return single objects, `session/active`
+  reports `memberCount`, `session/check` accepts the `password` property,
+  `jira/getIssues` dispatches as POST (invalid URL -> 400) and both test
+  sessions were wiped via POST.
+
+## Follow-up ideas
 
 ### Frontend
 

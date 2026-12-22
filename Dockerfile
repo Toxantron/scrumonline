@@ -34,9 +34,10 @@ RUN docker-php-ext-install pdo_mysql
 WORKDIR /var/www/html
 COPY composer.json composer.lock ./
 RUN composer install
-# the following commands need a working container network/name resolution; moved to entrypoint
-#RUN ./vendor/bin/doctrine orm:generate-proxies
-#RUN ./vendor/bin/doctrine orm:schema-tool:create
+# Doctrine proxy generation and schema creation run in the entrypoint: both
+# need the live database. The metadata factory asks the connection for the
+# database platform while generating the proxy classes, which a build
+# container has no way to answer.
 
 #  create vhost
 RUN printf "\n\

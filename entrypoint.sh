@@ -58,20 +58,26 @@ if [ -f /etc/scrumonline/config.php ]; then
     cp /etc/scrumonline/config.php /var/www/html/src/config.php
 fi
 
-# Initialize only when the schema is missing. The old first-run marker was
+# Create the schema only when it is missing. The old first-run marker was
 # an unsubstituted template placeholder, so every fresh container re-ran
 # the whole setup and orm:schema-tool:create failed against an existing
 # schema (the error was swallowed). Checking for a real table also copes
 # with pre-populated databases; set -e makes any failure visible.
 if schema_ready; then
-    echo "Database schema already present. Skipping initialization."
+    echo "Database schema already present. Skipping schema creation."
 else
-    echo "Initializing Scrumonline: dependencies, proxies and schema..."
+    echo "Initializing Scrumonline: dependencies and schema..."
     composer install
     # Use modern Doctrine commands for PHP 8.1+ compatibility
-    php vendor/bin/doctrine orm:generate-proxies
     php vendor/bin/doctrine orm:schema-tool:create
 fi
+
+# The proxy classes live in the container filesystem while the schema lives
+# in the database volume, so they must be regenerated on every start: a
+# container recreated against an existing schema (e.g. after
+# docker compose up --build) would otherwise miss them and die on the
+# first lazy proxy load.
+php vendor/bin/doctrine orm:generate-proxies
 
 echo "Starting web service..."
 echo ""

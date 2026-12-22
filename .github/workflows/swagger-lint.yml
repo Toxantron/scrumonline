@@ -1,0 +1,25 @@
+name: swagger-lint
+
+on:
+  push:
+    paths:
+      - 'doc/swagger.yaml'
+      - '.github/workflows/swagger-lint.yml'
+  pull_request:
+    paths:
+      - 'doc/swagger.yaml'
+      - '.github/workflows/swagger-lint.yml'
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Lint OpenAPI specification
+        # The spec is a legacy Swagger 2.0 document with cookie auth, so the
+        # minimal ruleset validates structure without style opinions that
+        # would require re-specifying the whole API.
+        run: npx --yes @redocly/cli@2 lint --extends=minimal doc/swagger.yaml

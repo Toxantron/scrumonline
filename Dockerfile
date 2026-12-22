@@ -24,11 +24,19 @@ RUN apt-get -y update \
     && a2enmod rewrite \
     && curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer
 
-# Install database connection extensions
-RUN docker-php-ext-install mysqli pdo_mysql
+# Install the database connection extension; Doctrine uses pdo_mysql and
+# neither mysqli nor pcntl is required by the application
+RUN docker-php-ext-install pdo_mysql
 
-# Install additional PHP extensions needed for modern PHP compatibility
-RUN docker-php-ext-install pcntl
+# Install PHP dependencies before copying the sources so this layer is
+# reused when only the application code changes; composer.lock pins the
+# resolution and makes the build reproducible
+WORKDIR /var/www/html
+COPY composer.json composer.lock ./
+RUN composer install
+# the following commands need a working container network/name resolution; moved to entrypoint
+#RUN ./vendor/bin/doctrine orm:generate-proxies
+#RUN ./vendor/bin/doctrine orm:schema-tool:create
 
 #  create vhost
 RUN printf "\n\
@@ -70,15 +78,6 @@ RUN printf "\n\
 ]; \n\
  \n\
 " >> /var/www/html/src/config.php
-
-# change workdir
-WORKDIR /var/www/html
-
-# initialize project
-RUN composer install
-# the following commands need a working container network/name resolution; moved to entrypoint
-#RUN ./vendor/bin/doctrine orm:generate-proxies
-#RUN ./vendor/bin/doctrine orm:schema-tool:create
 
 # execute entrypoint
 # strip CR so a CRLF checkout (Windows, core.autocrlf=true) still runs under sh

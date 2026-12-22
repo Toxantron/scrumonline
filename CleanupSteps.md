@@ -92,27 +92,50 @@ proposals that have not been started.
   the value round-trips through `poll/current`; test session removed
   afterwards.
 
+### Docker hardening
+
+- `Dockerfile`: dropped the unused `mysqli` and `pcntl` extensions (Doctrine
+  uses `pdo_mysql`, nothing in `src/` needs the other two) for a smaller
+  image with fewer CVEs.
+- `composer.lock` is committed now (`.gitignore` already whitelisted it). The
+  Dockerfile copies `composer.json` + `composer.lock` before `composer
+  install`, so builds resolve from the lock (reproducible) and the dependency
+  layer stays cached when only sources change.
+- `entrypoint.sh`: the first-run check tested the unsubstituted template
+  placeholder `CONTAINER_ALREADY_STARTED_PLACEHOLDER`, so every fresh
+  container re-ran `composer install`, proxy generation and schema creation;
+  `orm:schema-tool:create` failed against an existing schema and the error
+  was swallowed. Initialization is now gated on the real `sessions` table and
+  the script runs under `set -e`, so failures surface instead of hiding
+  behind a broken app.
+- `docker-compose.yml`: dropped the obsolete `version: "3"` (Compose warned
+  on every command), pinned phpMyAdmin to `5.2.3` instead of `latest`, and
+  bound the MySQL and phpMyAdmin ports to `127.0.0.1` so neither service is
+  reachable from the network.
+- Added an `app-config` volume mounted at `/etc/scrumonline`: a `config.php`
+  placed there overrides the image-built configuration on every start, so
+  on-prem customizations survive image rebuilds without a re-bake. The
+  entrypoint applies it; `doc/Deployment.md` documents the workflow.
+
+### Verification
+
+- `docker compose build` installs dependencies from the committed lock file;
+  `php -m` in the image shows `pdo_mysql` but no `mysqli`/`pcntl`.
+- `docker compose up -d` on a fresh database runs the full initialization and
+  creates the schema; a subsequent container start logs `Database schema
+  already present. Skipping initialization.` instead of re-running the setup.
+  Compose no longer emits the obsolete `version` warning.
+- `docker compose ps` shows the `127.0.0.1:3306` and `127.0.0.1:8000`
+  bindings; phpMyAdmin 5.2.3 responds on port 8000.
+- End-to-end: session created, member joined, poll started, an invalid vote
+  was rejected with HTTP 400, a valid vote round-tripped through
+  `poll/current` with consensus, and the test session was wiped afterwards.
+- A `config.php` override placed in the `app-config` volume survived a
+  container recreation and was applied by the entrypoint (`Using
+  configuration from the config volume.`); removing it restored the
+  image-built configuration.
+
 ## Follow-up ideas
-
-### Docker
-
-- [ ] The Dockerfile installs `mysqli` and `pcntl`; neither is used in `src/`
-  (Doctrine uses `pdo_mysql`). Drop both for a smaller image with fewer CVEs.
-- [ ] Commit `composer.lock`: `.gitignore` already whitelists `!composer.lock`
-  but the file was never added, so every build re-resolves dependencies
-  (non-reproducible). With a lock, copy it before `composer install` for layer
-  caching.
-- [ ] `entrypoint.sh` uses the unsubstituted template placeholder
-  `CONTAINER_ALREADY_STARTED_PLACEHOLDER`, so every fresh container re-runs
-  `composer install`, proxy generation and schema creation (the latter errors
-  on an existing schema but is swallowed - there is no `set -e`). Gate on a
-  real marker (e.g. a file on a named volume) or on table existence.
-- [ ] `docker-compose.yml`: drop the obsolete `version: "3"` (Compose warns on
-  every command), pin `phpmyadmin/phpmyadmin:latest` to a version, and consider
-  binding ports 3306/8000 to `127.0.0.1` instead of all interfaces for
-  on-prem hosts.
-- [ ] Offer a config volume mount so on-prem `config.php` customizations
-  survive image rebuilds instead of requiring a re-bake.
 
 ### API and docs drift (`doc/swagger.yaml` vs. code)
 

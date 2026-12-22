@@ -1,4 +1,8 @@
 #!/bin/sh
+# Abort on any error: starting Apache on top of a failed setup would hide
+# the real problem behind a broken app.
+set -e
+
 COUNT_LOOPS=0
 MAX_LOOPS=120
 WAIT_TIME=5
@@ -17,6 +21,15 @@ db_probe() {
         -h "${MYSQL_HOST}" -uroot -p"${MYSQL_ROOT_PASSWORD}" \
         "${MYSQL_CHECK_DATABASE}" -e "SELECT 1" \
         >/dev/null 2>"${PROBE_ERR}"
+}
+
+# True when the application schema already exists in the database. The
+# schema lives in MYSQL_DATABASE (the connection configured for the app).
+schema_ready() {
+    mysql --skip-ssl --connect-timeout=5 \
+        -h "${MYSQL_HOST}" -uroot -p"${MYSQL_ROOT_PASSWORD}" \
+        "${MYSQL_DATABASE}" -e "SHOW TABLES LIKE 'sessions'" 2>/dev/null \
+        | grep -qx sessions
 }
 
 echo "Waiting for database service: checking database '${MYSQL_CHECK_DATABASE}'..."
@@ -38,12 +51,22 @@ done
 
 echo "Database connection established! Proceeding..."
 
-# check if first run
-CONTAINER_ALREADY_STARTED="CONTAINER_ALREADY_STARTED_PLACEHOLDER"
-if [ ! -e "${CONTAINER_ALREADY_STARTED}" ]; then
-    touch "${CONTAINER_ALREADY_STARTED}"
-    echo "Container started first time. Initializing Scrumonline..."
-    # wait 
+# A config.php in the config volume (see docker-compose.yml) overrides the
+# image-built configuration and survives image rebuilds.
+if [ -f /etc/scrumonline/config.php ]; then
+    echo "Using configuration from the config volume."
+    cp /etc/scrumonline/config.php /var/www/html/src/config.php
+fi
+
+# Initialize only when the schema is missing. The old first-run marker was
+# an unsubstituted template placeholder, so every fresh container re-ran
+# the whole setup and orm:schema-tool:create failed against an existing
+# schema (the error was swallowed). Checking for a real table also copes
+# with pre-populated databases; set -e makes any failure visible.
+if schema_ready; then
+    echo "Database schema already present. Skipping initialization."
+else
+    echo "Initializing Scrumonline: dependencies, proxies and schema..."
     composer install
     # Use modern Doctrine commands for PHP 8.1+ compatibility
     php vendor/bin/doctrine orm:generate-proxies

@@ -49,7 +49,7 @@
       <div id="github-issue" hidden>
         <div class="row">
           <div class="col-xs-1">
-            <img id="github-avatar" alt="" hidden>
+            <img id="github-avatar" class="issue-avatar" alt="" hidden>
           </div>
           <div class="col-xs-11">
             <h2><a id="github-title-link" href="#" target="_blank" rel="noopener noreferrer"><span id="github-title"></span></a></h2>

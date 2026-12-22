@@ -1,0 +1,151 @@
+# Clean-up Steps
+
+Tracking document for the repository clean-up after the PHP 8.6 / vanilla JS
+migration. **Done** items are implemented and verified; **follow-up** items are
+proposals that have not been started.
+
+## Done
+
+### Deployment is Docker only
+
+- Rewrote `doc/Deployment.md` around `docker compose`: quick start, `.env`
+  reference, service/URL table, configuration guidance, common operations and
+  Doctrine CLI usage.
+- Deleted `doc/Deployment-Apache.md` and `doc/Deployment-Nginx.md` (bare-metal
+  guides with stale "PHP >= 7.1" requirements).
+- `README.md`: removed the reference to the external `chrisns/scrumonline`
+  docker image; the quick start now uses `docker compose up --build -d` and
+  documents first-run behaviour and the phpMyAdmin URL.
+
+### Composer is fetched in the image, not vendored
+
+- Deleted the 2 MB `bin/composer` phar.
+- The Dockerfile already fetches Composer from getcomposer.org at build time,
+  so no fetch change was needed.
+- `build.sh` now uses the image's `composer` binary from PATH instead of
+  `./bin/composer`.
+
+### Card sets stripped down
+
+- `src/sample-config.php`: the 12 sample sets are reduced to 6 - standard
+  fibonacci-like series, classic fibonacci, T-shirt sizes, plus three demo
+  variants of the standard series with `?`, a coffee cup and a shrug.
+- A comment notes that custom decks at session creation are the normal path
+  and the config list is mainly for on-prem deployments that want fixed
+  defaults.
+- `src/views/home.php`: removed the "?" link to `sample-config.php` on GitHub
+  (its line anchor was already stale).
+- `doc/Poker-Tutorial.md`: the "open a pull request for a new card set" hint
+  now points to the Custom cards option.
+
+### Bug fixes found during verification
+
+- The shrug demo card used `&#F937;`, an invalid entity (missing `x`) in the
+  Unicode Private Use Area - it rendered as literal text. Replaced with a
+  literal emoji, which also fits the 8 character card value limit
+  (`&#129335;` would be 9 characters).
+- Voting with an emoji card failed with `SQLSTATE[1366] Incorrect string
+  value`: tables were created as `utf8mb3` and the PDO connection declared no
+  charset. The ASCII entity cards (`&#9749;`) had masked this because they are
+  stored as plain text. Added `'charset' => 'utf8mb4'` to `$conn` in
+  `src/sample-config.php` and to the Dockerfile's appended connection config,
+  converted the dev database tables, and documented the one-time conversion
+  for existing databases in `doc/Deployment.md`. This also fixes custom decks
+  with emoji and non-ASCII member names.
+
+### Verification
+
+- `php -l` on changed PHP files and `bash -n` on `build.sh`, inside WSL.
+- `docker compose up --build`; the home page renders all six sets including
+  the coffee cup and shrug cards.
+- End-to-end: shrug vote returns HTTP 200, the value round-trips as U+1F937,
+  the poll closes with consensus; an emoji custom deck can be created; a
+  fibonacci regression vote works.
+- Test sessions were removed from the dev database afterwards.
+- Note: existing sessions that reference removed or reordered card set indices
+  show different or no cards; a fresh database or re-picking the set is the
+  remedy (documented in `doc/Deployment.md`).
+
+## Follow-up ideas
+
+### Dead weight and migration leftovers
+
+- [ ] Remove AngularJS remnants: `ng-class="{'has-error': ...}"` attributes in
+  `src/views/home.php` and `src/views/partials/join-form.php`, dead since the
+  vanilla JS migration.
+- [ ] Delete unused CSS: `bootstrap.css`, `bootstrap.css.map`,
+  `bootstrap-theme.css`, `bootstrap-theme.css.map`, `bootstrap-theme.min.css`
+  are never loaded (the layout uses `bootstrap.min.css`, `main.css`,
+  `normalize.css`, `scrumonline.css`). `normalize.css` is itself redundant -
+  it is bundled inside `bootstrap.min.css`.
+- [ ] Delete `compatibility_check.php` (PHP 8.1 migration artifact, the stack
+  runs 8.6) and the empty untracked `tests/` directory - or seed a real
+  smoke-test suite (there is no PHPUnit in `composer.json` yet).
+- [ ] `.vscode/launch.json` listens for XDebug, but the image has no XDebug -
+  remove it or add a dev-only XDebug install.
+- [ ] `build.sh` is orphaned (nothing invokes it; Dockerfile and entrypoint
+  handle dependencies) and its `composer update` + `composer install` pair is
+  redundant - delete it or document it as a container-side dep-refresh helper.
+
+### Docker
+
+- [ ] The Dockerfile installs `mysqli` and `pcntl`; neither is used in `src/`
+  (Doctrine uses `pdo_mysql`). Drop both for a smaller image with fewer CVEs.
+- [ ] Commit `composer.lock`: `.gitignore` already whitelists `!composer.lock`
+  but the file was never added, so every build re-resolves dependencies
+  (non-reproducible). With a lock, copy it before `composer install` for layer
+  caching.
+- [ ] `entrypoint.sh` uses the unsubstituted template placeholder
+  `CONTAINER_ALREADY_STARTED_PLACEHOLDER`, so every fresh container re-runs
+  `composer install`, proxy generation and schema creation (the latter errors
+  on an existing schema but is swallowed - there is no `set -e`). Gate on a
+  real marker (e.g. a file on a named volume) or on table existence.
+- [ ] `docker-compose.yml`: drop the obsolete `version: "3"` (Compose warns on
+  every command), pin `phpmyadmin/phpmyadmin:latest` to a version, and consider
+  binding ports 3306/8000 to `127.0.0.1` instead of all interfaces for
+  on-prem hosts.
+- [ ] Offer a config volume mount so on-prem `config.php` customizations
+  survive image rebuilds instead of requiring a re-bake.
+
+### API and docs drift (`doc/swagger.yaml` vs. code)
+
+- [ ] `/session/create` response is declared as `Session` but the endpoint
+  returns `NumericResponse` (`{"value": id}`).
+- [ ] `/session/wipe/{id}` is documented as GET but the client POSTs.
+- [ ] `/jira/getIssues` is documented as GET with formData; it should be POST.
+- [ ] `/session/check/{id}` request body has a property named `path`; it
+  should be `password`.
+- [ ] `Session.membercount` vs. the actual `memberCount` response key.
+- [ ] `PollResponse`/`TopicResponse` are declared as arrays, but the endpoints
+  return objects.
+- [ ] The spec hardcodes `host: www.scrumpoker.online`.
+- [ ] Add a swagger lint/validation step (or generate the spec from the code)
+  to CI so the spec stops drifting.
+
+### Frontend
+
+- [ ] `create-session.js`, `join-session.js` and `sessions.js` use raw `fetch`
+  instead of `src/js/lib/api.js` (the AGENTS.md convention with its
+  `.status`/`.data` error shape) - migrate for consistent error handling.
+- [ ] Bootstrap 3 + glyphicons are EOL; a modern-CSS pass would remove the
+  theme leftovers and the `ng-*` era entirely. Bigger effort, plan separately.
+
+### Docs and config
+
+- [ ] AGENTS.md drift: the Vote model row still says "value is the card-set
+  index" (votes now store card labels) and the Session row misses
+  `customDeck`/`CUSTOM_CARD_SET`.
+- [ ] `doc/adr/custom-card-decks.md` still shows steps 1/2/5 as open although
+  the feature shipped (PR #173) - mark it done; its step-5 doc pass is exactly
+  the AGENTS.md item above.
+- [ ] README refresh: the roadmap lists the statistics tab as future (it
+  exists), the workflow section references a Redmine-plugin YouTube demo
+  (plugins are now GitHub/GitLab/JIRA), plus the Gitter badge and demo link.
+- [ ] `$src`-based links (fork banner, cookie notice "Learn more", statistics
+  source links) point at github.com/Toxantron/...; on-prem forks get wrong
+  targets or 404s (the cookie notice's relative fallback 404s because the
+  docroot is `src/`). Make the docs base configurable or drop the external
+  links.
+- [ ] `.env` is committed with dev credentials - fine for local dev, but a
+  `.env.example` plus a gitignored `.env` is the more standard on-prem story
+  (trade-off: out-of-the-box `docker compose up` convenience).

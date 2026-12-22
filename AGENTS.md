@@ -260,6 +260,12 @@ Open `http://localhost:8001`; phpMyAdmin is at `http://localhost:8000`.
 Do not install PHP, Node, or Docker on Windows just to verify a change, and
 keep Windows paths (`C:\...`) out of commands that run inside WSL.
 
+The local dev database and its Docker volumes are disposable: do not back up
+or restore dev data around rebuilds, container recreation or `docker compose
+down -v`, and do not spend effort preserving sessions or votes. The entrypoint
+re-creates the schema on a fresh database, so dev data may come and go without
+notice.
+
 ## 12. File and coding conventions
 
 - Tracked files use LF line endings, enforced by `.gitattributes`. Never commit

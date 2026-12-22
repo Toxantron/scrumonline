@@ -10,7 +10,6 @@ info:
   license:
     name: Apache 2.0
     url: 'http://www.apache.org/licenses/LICENSE-2.0.html'
-host: www.scrumpoker.online
 basePath: /api
 tags:
   - name: session
@@ -60,7 +59,7 @@ paths:
         '200':
           description: Session created
           schema:
-            $ref: '#/definitions/Session'
+            $ref: '#/definitions/NumericResponse'
   '/session/member/{id}':
     put:
       tags:
@@ -170,7 +169,7 @@ paths:
           schema:
             type: object
             properties:
-              path:
+              password:
                 type: string
       responses:
         '200':
@@ -215,7 +214,7 @@ paths:
             items:
               type: string
   '/session/wipe/{id}':
-    get:
+    post:
       tags:
         - session
       summary: Wipe the session and all associated data
@@ -314,9 +313,7 @@ paths:
         '200':
           description: Poll object with votes
           schema:
-            type: array
-            items:
-              $ref: '#/definitions/PollResponse'
+            $ref: '#/definitions/PollResponse'
   '/poll/topic/{id}':
     get:
       tags:
@@ -341,9 +338,7 @@ paths:
         '200':
           description: Topic object with timestamp and voting indicator
           schema:
-            type: array
-            items:
-              $ref: '#/definitions/TopicResponse'
+            $ref: '#/definitions/TopicResponse'
     post:
       tags:
         - poll
@@ -393,7 +388,7 @@ paths:
             items:
               $ref: '#/definitions/Statistic'
   /jira/getIssues:
-    get:
+    post:
       tags:
         - jira
       summary: 'Fetch issues of a project from JIRA '
@@ -464,7 +459,7 @@ definitions:
           This is the case for private sessions if the user does not have the necessary token yet.
       password:
         type: string
-      membercount:
+      memberCount:
         type: integer
         format: int32
   Member:

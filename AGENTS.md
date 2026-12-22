@@ -219,7 +219,6 @@ part of the UI contract.
 | [`docker-compose.yml`](docker-compose.yml) | App on port `8001`, MySQL 8.0.33 on `3306`, phpMyAdmin on `8000`. |
 | [`entrypoint.sh`](entrypoint.sh) | Waits for MySQL, then first-run `composer install`, Doctrine proxy generation, and schema creation. |
 | [`cli-config.php`](cli-config.php) | Doctrine CLI bootstrap. |
-| [`compatibility_check.php`](compatibility_check.php) | Prints PHP version and extension checks. |
 
 Card sets are configured in `$cardSets` and selected by index in a session.
 The session card set determines valid vote values; invalid values are rejected

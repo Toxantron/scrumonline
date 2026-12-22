@@ -22,8 +22,6 @@ proposals that have not been started.
 - Deleted the 2 MB `bin/composer` phar.
 - The Dockerfile already fetches Composer from getcomposer.org at build time,
   so no fetch change was needed.
-- `build.sh` now uses the image's `composer` binary from PATH instead of
-  `./bin/composer`.
 
 ### Card sets stripped down
 
@@ -55,7 +53,7 @@ proposals that have not been started.
 
 ### Verification
 
-- `php -l` on changed PHP files and `bash -n` on `build.sh`, inside WSL.
+- `php -l` on changed PHP files, inside WSL.
 - `docker compose up --build`; the home page renders all six sets including
   the coffee cup and shrug cards.
 - End-to-end: shrug vote returns HTTP 200, the value round-trips as U+1F937,
@@ -66,26 +64,35 @@ proposals that have not been started.
   show different or no cards; a fresh database or re-picking the set is the
   remedy (documented in `doc/Deployment.md`).
 
-## Follow-up ideas
-
 ### Dead weight and migration leftovers
 
-- [ ] Remove AngularJS remnants: `ng-class="{'has-error': ...}"` attributes in
-  `src/views/home.php` and `src/views/partials/join-form.php`, dead since the
-  vanilla JS migration.
-- [ ] Delete unused CSS: `bootstrap.css`, `bootstrap.css.map`,
-  `bootstrap-theme.css`, `bootstrap-theme.css.map`, `bootstrap-theme.min.css`
-  are never loaded (the layout uses `bootstrap.min.css`, `main.css`,
-  `normalize.css`, `scrumonline.css`). `normalize.css` is itself redundant -
-  it is bundled inside `bootstrap.min.css`.
-- [ ] Delete `compatibility_check.php` (PHP 8.1 migration artifact, the stack
-  runs 8.6) and the empty untracked `tests/` directory - or seed a real
-  smoke-test suite (there is no PHPUnit in `composer.json` yet).
-- [ ] `.vscode/launch.json` listens for XDebug, but the image has no XDebug -
-  remove it or add a dev-only XDebug install.
-- [ ] `build.sh` is orphaned (nothing invokes it; Dockerfile and entrypoint
-  handle dependencies) and its `composer update` + `composer install` pair is
-  redundant - delete it or document it as a container-side dep-refresh helper.
+- Removed the `ng-class="{'has-error': ...}"` AngularJS remnants from
+  `src/views/home.php` and `src/views/partials/join-form.php`; validation is
+  handled by the vanilla JS modules since the migration.
+- Deleted the never-loaded `bootstrap.css`, `bootstrap.css.map`,
+  `bootstrap-theme.css`, `bootstrap-theme.css.map` and
+  `bootstrap-theme.min.css`, plus the redundant `normalize.css` (normalize
+  v3.0.3 is already bundled inside `bootstrap.min.css`) and its `<link>` in
+  `src/views/layout.php`.
+- Deleted `compatibility_check.php` (PHP 8.1 migration artifact, the stack
+  runs 8.6), its AGENTS.md row, and the empty untracked `tests/` directory.
+  A smoke-test suite stays a future option (no PHPUnit in `composer.json`).
+- Deleted `.vscode/launch.json` (listens for XDebug, but the image ships no
+  XDebug).
+- Deleted the orphaned `build.sh`; the Dockerfile and `entrypoint.sh` handle
+  dependencies.
+
+### Verification
+
+- `php -l` on the changed PHP views, inside WSL.
+- `docker compose up --build`; home and master pages render, the remaining
+  stylesheets (`bootstrap.min.css`, `main.css`, `scrumonline.css`) load and
+  `normalize.css` is no longer referenced.
+- End-to-end: session created, member joined, poll started, vote placed and
+  the value round-trips through `poll/current`; test session removed
+  afterwards.
+
+## Follow-up ideas
 
 ### Docker
 

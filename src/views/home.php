@@ -23,7 +23,7 @@ $sets = $cardSets ?? [];
       <div class="panel-heading">Create session</div>
       <div class="panel-body">  
         <form id="create-session-form" role="form">
-          <div class="form-group" id="create-name-group" ng-class="{'has-error': create.nameError}">
+          <div class="form-group" id="create-name-group">
             <label for="create-name">Session name:</label>
             <div class="has-feedback">
               <input type="text" id="create-name" class="form-control" name="create-name" placeholder="My session">

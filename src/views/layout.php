@@ -14,7 +14,6 @@
   <!-- Style sheets -->
   <link rel="stylesheet" href="/css/bootstrap.min.css">
   <link rel="stylesheet" href="/css/main.css">
-  <link rel="stylesheet" href="/css/normalize.css">
   <link rel="stylesheet" href="/css/scrumonline.css">
 </head>
 <body data-page="<?= htmlspecialchars($page ?? 'home', ENT_QUOTES, 'UTF-8') ?>" 

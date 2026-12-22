@@ -50,6 +50,20 @@ reordering the `$cardSets` list affects existing sessions that point at a
 removed index. Teams that need individual cards can define a custom deck when
 creating a session, so the configured list is mainly a set of defaults.
 
+### Existing databases
+
+Card values, topics and member names are stored as UTF-8. Tables created by
+older versions of the app use `utf8mb3`, which cannot store 4-byte characters
+such as emoji - voting with such a card then fails with `Incorrect string
+value`. Convert an existing database once with:
+
+```bash
+docker compose exec db sh -c 'for t in members polls sessions votes; do mysql -uroot -p"$MYSQL_ROOT_PASSWORD" "$MYSQL_DATABASE" -e "ALTER TABLE $t CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"; done'
+```
+
+Or recreate the database entirely with `docker compose down -v` if the data is
+disposable.
+
 ## Common operations
 
 ```bash

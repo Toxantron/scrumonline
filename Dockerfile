@@ -61,6 +61,7 @@ RUN printf "\n\
     'password' => \$_ENV['MYSQL_PASSWORD'], \n\
     'host' => \$_ENV['MYSQL_HOST'], \n\
     'driver' => 'pdo_mysql', \n\
+    'charset' => 'utf8mb4', \n\
 ); \n\
  \n\
 \$layout_switch = [ \n\

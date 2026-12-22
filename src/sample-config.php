@@ -10,6 +10,8 @@ $conn = array(
     'password' => 'passwd',
     'host' => 'localhost',
     'driver' => 'pdo_mysql',
+    // utf8mb4 is required for card values with 4-byte characters (emoji)
+    'charset' => 'utf8mb4',
 );
 
 // This is used to create the join link

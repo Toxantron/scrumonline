@@ -29,9 +29,9 @@ manual PHP, Apache or Composer setup involved.
 
 | Service | URL | Purpose |
 | --- | --- | --- |
-| App | http://localhost:8001 | Scrumonline |
-| phpMyAdmin | http://localhost:8000 | Database administration |
-| MySQL | localhost:3306 | Database, reachable from the host for tooling |
+| App | http://localhost:8001 | Scrumonline, reachable from the network |
+| phpMyAdmin | http://localhost:8000 | Database administration, bound to localhost |
+| MySQL | localhost:3306 | Database, bound to localhost for host tooling |
 
 ## Configuration
 
@@ -44,6 +44,29 @@ Deployment specific settings - card sets, ticketing plugins, JIRA credentials,
 the token salt - live in `src/sample-config.php`. Adjust them before building
 the image and rebuild with `docker compose up --build -d`. Set a unique
 `$token_salt` for every public deployment.
+
+Customizations that should survive an image rebuild do not need a re-bake:
+the `app-config` volume is mounted at `/etc/scrumonline` in the app container
+and a `config.php` placed there overrides the image-built configuration on
+every start. Copy the generated configuration out, adapt it and copy it back:
+
+```bash
+docker compose cp app-web:/var/www/html/src/config.php /tmp/config.php
+# ... edit /tmp/config.php ...
+docker compose cp /tmp/config.php app-web:/etc/scrumonline/config.php
+docker compose restart app-web
+```
+
+The database connection block keeps reading the environment, so credential
+changes in `.env` still apply to a volume-held configuration. Note that the
+volume copy wins over the image: changes to `src/sample-config.php` in a new
+release no longer reach a container that holds an override. To return to the
+image defaults, remove the override and recreate the container:
+
+```bash
+docker compose exec app-web rm -f /etc/scrumonline/config.php
+docker compose up -d --force-recreate app-web
+```
 
 Note: sessions reference the configured card sets by index. Changing or
 reordering the `$cardSets` list affects existing sessions that point at a

@@ -61,7 +61,7 @@
           <div class="panel-heading">
             <span id="gitlab-author"></span> created issue on <span id="gitlab-created"></span>
           </div>
-          <div id="gitlab-description" class="panel-body" style="white-space: pre-line"></div>
+          <div id="gitlab-description" class="panel-body issue-description" style="white-space: pre-line"></div>
         </div>
 
         <button type="button" id="gitlab-start" class="btn btn-default">Start</button>

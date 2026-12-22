@@ -315,6 +315,15 @@ img.issue-avatar {
   height: auto;
 }
 
+/*
+ * The description of a selected issue scrolls like the issue list so
+ * a long description cannot stretch the whole panel.
+ */
+div.issue-description {
+  max-height: 800px;
+  overflow-y: scroll;
+}
+
 .github-fork-ribbon-wrapper {
   width: 150px;
   height: 150px;

@@ -1,42 +1,77 @@
 # Deployment
 
-The easiest way is to deploy the application to your webserver and execute the following commands from the root directory. 
-Make sure to adjust the config.php to your requirements. The web-root of the application is the _src_ directory.
+Scrumonline is deployed with Docker. The `docker-compose.yml` in the repository
+root starts everything that is needed: the app itself (PHP 8.6 with Apache),
+the MySQL database and phpMyAdmin for database administration. There is no
+manual PHP, Apache or Composer setup involved.
 
-# Requirements
-The app requires a couple of packages you need to install on your system. Those are:
-- Apache or Ngnix
-- PHP >= 7.1
-- MySQL, MySQL-PDO
+## Requirements
 
-# Webservers
-- [Nginx Deployment](Deployment-Nginx.md)
-- [Apache Deployment](Deployment-Apache.md)
+- Docker with the Compose plugin (`docker compose`)
+- On Windows, run all commands inside WSL
 
-# Configuration
-The repository provides a sample config (config-sample.php). 
-Rename the file to `config.php` and make your changes.
+## Quick start
 
-````
-$ cp src/sample-config.php src/config.php
-````
+1. Clone the repository and change into the directory.
+2. Check the credentials in the `.env` file. They configure the database and
+   are picked up by both the app and the database container. Change
+   `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD` for anything beyond local use.
+3. Build and start the stack:
 
-# Database
+   ```bash
+   docker compose up --build -d
+   ```
 
-First you have to change the connection settings in your [`config.php`](Deployment.md). 
-The database engine can create the schema itself. So just execute the following commands:
+4. Watch the logs until `Scrumonline is now accessible. Have a nice time!`
+   appears. On the first run the app container installs the PHP dependencies,
+   waits for MySQL and creates the database schema automatically.
+5. Open http://localhost:8001
 
-````bash
-$ php bin/composer install
-$ ./vendor/bin/doctrine orm:generate-proxies
-$ ./vendor/bin/doctrine orm:schema-tool:create
-````
+| Service | URL | Purpose |
+| --- | --- | --- |
+| App | http://localhost:8001 | Scrumonline |
+| phpMyAdmin | http://localhost:8000 | Database administration |
+| MySQL | localhost:3306 | Database, reachable from the host for tooling |
 
-# Schema script
+## Configuration
 
-If you do not have CLI access to the target server you can generate a schema script instead. Just append `--dump-sql` to the last command. I recommend writing them to a file.
+The app reads its settings from `src/config.php`. The Dockerfile generates that
+file from `src/sample-config.php` on every build and appends the database
+connection from the environment, so for a standard deployment the `.env` file
+is the only configuration you need to touch.
+
+Deployment specific settings - card sets, ticketing plugins, JIRA credentials,
+the token salt - live in `src/sample-config.php`. Adjust them before building
+the image and rebuild with `docker compose up --build -d`. Set a unique
+`$token_salt` for every public deployment.
+
+Note: sessions reference the configured card sets by index. Changing or
+reordering the `$cardSets` list affects existing sessions that point at a
+removed index. Teams that need individual cards can define a custom deck when
+creating a session, so the configured list is mainly a set of defaults.
+
+## Common operations
 
 ```bash
-$ php bin/composer install
-$ ./vendor/bin/doctrine orm:generate-proxies
-$ ./vendor/bin/doctrine orm:schema-tool:create --dump-sql >> schema.sql
+# Stop the stack (keeps the database volume)
+docker compose down
+
+# Stop and delete all data, including the database volume
+docker compose down -v
+
+# Follow the app log
+docker compose logs -f app-web
+
+# Rebuild after pulling changes
+docker compose up --build -d
+
+# Run Doctrine CLI commands (schema updates, etc.) inside the app container
+docker compose exec app-web php vendor/bin/doctrine <command>
+```
+
+After a schema change in the entities, apply it to an existing database volume
+with:
+
+```bash
+docker compose exec app-web php vendor/bin/doctrine orm:schema-tool:update --force
+```

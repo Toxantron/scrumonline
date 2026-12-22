@@ -64,6 +64,16 @@ try {
   http_response_code(400);
   echo json_encode(["error" => $e->getMessage()]);
   exit;
+} catch (Throwable $e) {
+  // Programming errors such as ArgumentCountError or TypeError are not
+  // Exceptions and used to escape as an opaque empty HTTP 500. Report
+  // them as JSON so the client sees a meaningful error instead, and log
+  // the error location so it stays visible in the server log.
+  error_log("Unhandled " . get_class($e) . ": " . $e->getMessage() .
+    " in " . $e->getFile() . ":" . $e->getLine());
+  http_response_code(500);
+  echo json_encode(["error" => $e->getMessage()]);
+  exit;
 }
 
 // Return reponse as JSON if this method has a return value. Compare strictly

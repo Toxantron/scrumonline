@@ -77,7 +77,7 @@
           <div class="panel-heading">
             <span id="jira-creator"></span> created issue on <span id="jira-created"></span>
           </div>
-          <div id="jira-description" class="panel-body" style="white-space: pre-line"></div>
+          <div id="jira-description" class="panel-body issue-description" style="white-space: pre-line"></div>
         </div>
 
         <button type="button" id="jira-start" class="btn btn-default">Start</button>

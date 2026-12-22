@@ -61,7 +61,7 @@
           <div class="panel-heading">
             <span id="github-creator"></span> created issue on <span id="github-created"></span>
           </div>
-          <div id="github-body" class="panel-body" style="white-space: pre-line"></div>
+          <div id="github-body" class="panel-body issue-description" style="white-space: pre-line"></div>
         </div>
 
         <button type="button" id="github-start" class="btn btn-default">Start</button>

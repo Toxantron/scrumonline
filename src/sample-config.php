@@ -39,8 +39,13 @@ $cardSets = [
     ['1', '2', '3', '5', '8', '13', '20', '40', '🤷'],
 ];
 
-// Src tree for documentation linking from page
-$src = "https://github.com/Toxantron/scrumonline/tree/master";
+// Base URL of the project documentation and source tree. It drives the
+// "Learn more" link of the cookie notice and the statistics plugin source
+// links on the master page. Leave it empty to hide those external links
+// (the safe default for on-prem deployments and forks); set it to your own
+// repository, e.g. https://github.com/your-org/scrumonline/tree/master,
+// to link your fork's documentation.
+$src = '';
 
 // Active ticketing plugins of the page
 $plugins = [

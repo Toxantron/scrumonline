@@ -650,7 +650,15 @@ function renderStatistics() {
     
     if (link) {
       link.textContent = statistic.name;
-      link.href = `${baseUrl}/${encodeURIComponent(statistic.name)}.php`;
+      if (baseUrl) {
+        link.href = `${baseUrl}/${encodeURIComponent(statistic.name)}.php`;
+      } else {
+        // No docs base configured: there is no plugin source to link to,
+        // so show the statistic name as plain text instead of a dead link.
+        const name = document.createElement('span');
+        name.textContent = statistic.name;
+        link.replaceWith(name);
+      }
     }
     
     if (valueElement) {

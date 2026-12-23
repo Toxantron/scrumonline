@@ -13,9 +13,10 @@ manual PHP, Apache or Composer setup involved.
 ## Quick start
 
 1. Clone the repository and change into the directory.
-2. Check the credentials in the `.env` file. They configure the database and
-   are picked up by both the app and the database container. Change
-   `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD` for anything beyond local use.
+2. Copy `.env.example` to `.env` and check the credentials. They configure
+   the database and are picked up by both the app and the database container.
+   Change `MYSQL_PASSWORD` and `MYSQL_ROOT_PASSWORD` for anything beyond
+   local use.
 3. Build and start the stack:
 
    ```bash
@@ -41,9 +42,10 @@ connection from the environment, so for a standard deployment the `.env` file
 is the only configuration you need to touch.
 
 Deployment specific settings - card sets, ticketing plugins, JIRA credentials,
-the token salt - live in `src/sample-config.php`. Adjust them before building
-the image and rebuild with `docker compose up --build -d`. Set a unique
-`$token_salt` for every public deployment.
+the token salt, the documentation base URL (`$src`, empty hides the external
+documentation links) - live in `src/sample-config.php`. Adjust them before
+building the image and rebuild with `docker compose up --build -d`. Set a
+unique `$token_salt` for every public deployment.
 
 Customizations that should survive an image rebuild do not need a re-bake:
 the `app-config` volume is mounted at `/etc/scrumonline` in the app container

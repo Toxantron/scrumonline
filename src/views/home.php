@@ -23,7 +23,7 @@ $sets = $cardSets ?? [];
       <div class="panel-heading">Create session</div>
       <div class="panel-body">  
         <form id="create-session-form" role="form">
-          <div class="form-group" id="create-name-group" ng-class="{'has-error': create.nameError}">
+          <div class="form-group" id="create-name-group">
             <label for="create-name">Session name:</label>
             <div class="has-feedback">
               <input type="text" id="create-name" class="form-control" name="create-name" placeholder="My session">
@@ -32,7 +32,7 @@ $sets = $cardSets ?? [];
           </div>
           <div class="form-group">
             <div class="clearfix">
-              <label class="pull-left">Cards: <a target="_blank" href="<?= $src ?>/src/sample-config.php#L17" rel="noopener noreferrer">?</a></label>
+              <label class="pull-left">Cards:</label>
               <label class="pull-right"><input type="checkbox" id="create-custom"> Custom cards</label>
             </div>
             <div class="dropdown" id="create-card-set-dropdown">

@@ -1,4 +1,3 @@
-version: "3"
 services:
     app-web:
         build: .
@@ -15,6 +14,11 @@ services:
             MYSQL_CHECK_DATABASE: ${MYSQL_CHECK_DATABASE}
             SCRUMONLINE_ENABLE_FORK_BANNER: ${SCRUMONLINE_ENABLE_FORK_BANNER}
             SCRUMONLINE_ENABLE_QR_CODE: ${SCRUMONLINE_ENABLE_QR_CODE}
+        volumes:
+            # persistent configuration: a config.php placed in this volume
+            # overrides the image-built configuration at startup and
+            # survives image rebuilds (see doc/Deployment.md)
+            - app-config:/etc/scrumonline
         networks:
             - scrumonline-network
         restart: unless-stopped
@@ -24,7 +28,9 @@ services:
         container_name: scrumonline-db
         command: ['--character-set-server=utf8mb4', '--collation-server=utf8mb4_unicode_ci','--default-authentication-plugin=mysql_native_password']
         ports:
-            - "3306:3306"
+            # bound to localhost: the database port is only needed by host
+            # tooling and must not be reachable from the network
+            - "127.0.0.1:3306:3306"
         environment:
             # reading environment vars from .env file
             MYSQL_DATABASE: ${MYSQL_DATABASE}
@@ -36,10 +42,12 @@ services:
         restart: unless-stopped
 
     app-admin:
-        image: phpmyadmin/phpmyadmin:latest
+        image: phpmyadmin/phpmyadmin:5.2.3
         container_name: scrumonline-admin
         ports:
-            - 8000:80
+            # bound to localhost: database administration must not be
+            # reachable from the network
+            - "127.0.0.1:8000:80"
         environment:
             # reading environment vars from .env file
             MYSQL_USER: ${MYSQL_USER}
@@ -53,3 +61,6 @@ services:
 networks:
     scrumonline-network:
         driver: bridge
+
+volumes:
+    app-config:

@@ -7,7 +7,9 @@ $sessionId = $sessionId ?? '';
 $host = $host ?? '';
 $src = $src ?? '';
 $joinBase = rtrim($host, '/') . '/join/';
-$statisticsBase = rtrim($src, '/') . '/src/controllers/statistics';
+// External statistics source links are only rendered when a docs base
+// ($src) is configured; an empty base must not produce broken links.
+$statisticsBase = $src === '' ? '' : rtrim($src, '/') . '/src/controllers/statistics';
 ?>
 <!-- Headline -->
 <div class="row">
@@ -89,9 +91,11 @@ $statisticsBase = rtrim($src, '/') . '/src/controllers/statistics';
             <tr>
               <td></td>
               <td>
+                <?php if ($statisticsBase !== ''): ?>
                 <a href="<?= htmlspecialchars($statisticsBase, ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">
                   Want more?
                 </a>
+                <?php endif; ?>
               </td>
               <td></td>
             </tr>

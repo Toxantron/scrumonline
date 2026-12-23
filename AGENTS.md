@@ -133,10 +133,10 @@ Notes:
 
 | Entity | File | Relationships / notes |
 | --- | --- | --- |
-| `Session` | [`src/model/session.php`](src/model/session.php) | Has members, polls, current poll; name, private flag, token, card set index, last action timestamp. `date_idx` on `lastAction`. |
+| `Session` | [`src/model/session.php`](src/model/session.php) | Has members, polls, current poll; name, private flag, token, card set index (or `CUSTOM_CARD_SET` = -1 for the comma separated `customDeck`), last action timestamp. `date_idx` on `lastAction`. |
 | `Member` | [`src/model/member.php`](src/model/member.php) | Belongs to a session; has votes. |
 | `Poll` | [`src/model/poll.php`](src/model/poll.php) | Belongs to a session; topic, description, URL, start/end time, result average, consensus, votes. |
-| `Vote` | [`src/model/vote.php`](src/model/vote.php) | Belongs to a poll and member; value is the card-set index, `highlighted` flag. |
+| `Vote` | [`src/model/vote.php`](src/model/vote.php) | Belongs to a poll and member; value is the card label (string, max 8 characters), `highlighted` flag. |
 
 Entity model diagram: [`src/model/EntityModel.png`](src/model/EntityModel.png).
 
@@ -219,9 +219,9 @@ part of the UI contract.
 | [`docker-compose.yml`](docker-compose.yml) | App on port `8001`, MySQL 8.0.33 on `3306`, phpMyAdmin on `8000`. |
 | [`entrypoint.sh`](entrypoint.sh) | Waits for MySQL, then first-run `composer install`, Doctrine proxy generation, and schema creation. |
 | [`cli-config.php`](cli-config.php) | Doctrine CLI bootstrap. |
-| [`compatibility_check.php`](compatibility_check.php) | Prints PHP version and extension checks. |
 
-Card sets are configured in `$cardSets` and selected by index in a session.
+Card sets are configured in `$cardSets`; a session references one by index or
+carries a custom deck (`customDeck`, sentinel index `CUSTOM_CARD_SET` = -1).
 The session card set determines valid vote values; invalid values are rejected
 by `poll-controller.php`.
 
@@ -260,6 +260,12 @@ wsl -e bash -lc "cd /mnt/c/Development/scrumonline && docker compose up --build"
 Open `http://localhost:8001`; phpMyAdmin is at `http://localhost:8000`.
 Do not install PHP, Node, or Docker on Windows just to verify a change, and
 keep Windows paths (`C:\...`) out of commands that run inside WSL.
+
+The local dev database and its Docker volumes are disposable: do not back up
+or restore dev data around rebuilds, container recreation or `docker compose
+down -v`, and do not spend effort preserving sessions or votes. The entrypoint
+re-creates the schema on a fresh database, so dev data may come and go without
+notice.
 
 ## 12. File and coding conventions
 

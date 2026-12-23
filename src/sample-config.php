@@ -10,40 +10,42 @@ $conn = array(
     'password' => 'passwd',
     'host' => 'localhost',
     'driver' => 'pdo_mysql',
+    // utf8mb4 is required for card values with 4-byte characters (emoji)
+    'charset' => 'utf8mb4',
 );
 
 // This is used to create the join link
 $host = "https://localhost";
 
+// Default card sets offered when creating a session. Sessions reference a
+// set by index, so reordering or removing entries affects existing sessions.
+// Teams that need other cards can simply define a custom deck when creating
+// a session; this list is mainly for on-prem deployments that want to fix
+// the available defaults.
 $cardSets = [
     // Standard fibonaci like series of values
     ['1', '2', '3', '5', '8', '13', '20', '40', '100'],
-    // Special card set with '?' for unclear stories
+    // Classic fibonacci series
+    ['1', '2', '3', '5', '8', '13', '21', '34', '55', '89'],
+    // T-shirt sizes
+    ['XS', 'S', 'M', 'L', 'XL', 'XXL'],
+    // Standard series with '?' for unclear stories
     ['1', '2', '3', '5', '8', '13', '20', '40', '?'],
-    // Powers of two used by other teams
-    ['0' ,'1', '2', '4', '8', '16', '32', '64'],
-    // Card set used to estimate hours as different fractions and multiples of a working day
-    ['1', '2', '4', '8', '12', '16', '24', '32', '40'],
-    // Demonstration of the coffee cup card
-    ['&#9749;', '1', '2', '3', '5', '8', '13', '20', '?'],
-    // T-shirt Size
-    ['XXS','XS', 'S', 'M', 'L', 'XL', 'XXL', '?'],
-    // Fibonacci number
-    ['1', '2', '3', '5', '8', '13', '21', '34', '55', '89', '144', '&#9749;', '?'],
-    // Fibonaci series including 0.5
-    ['0.5', '1', '2', '3', '5', '8', '13', '20', '40', '100'],
-    // Canadian Cash format
-    ['1', '2', '5', '10', '20', '50', '100'],
-    // Standard fibonacci with shrug
-    ['1', '2', '3', '5', '8', '13', '&#F937;'],
-    // Standard fibonaci like series of values with 0, 1/2, infinity, and shrug
-    ['0', '1/2', '1', '2', '3', '5', '8', '13', '20', '40', '100', '&#8734;', '&#F937;'],
-    // Decimal values representing number of dev weeks of effort
-    ['0.1', '0.2', '0.5', '1', '2', '?']
+    // Standard series with a coffee cup for breaks
+    ['1', '2', '3', '5', '8', '13', '20', '40', '&#9749;'],
+    // Standard series with a shrug for "it depends". The emoji is stored
+    // literally: the numeric reference &#129335; would exceed the 8 character
+    // limit for card values.
+    ['1', '2', '3', '5', '8', '13', '20', '40', '🤷'],
 ];
 
-// Src tree for documentation linking from page
-$src = "https://github.com/Toxantron/scrumonline/tree/master";
+// Base URL of the project documentation and source tree. It drives the
+// "Learn more" link of the cookie notice and the statistics plugin source
+// links on the master page. Leave it empty to hide those external links
+// (the safe default for on-prem deployments and forks); set it to your own
+// repository, e.g. https://github.com/your-org/scrumonline/tree/master,
+// to link your fork's documentation.
+$src = '';
 
 // Active ticketing plugins of the page
 $plugins = [

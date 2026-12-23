@@ -43,11 +43,11 @@ Design decisions, already made — do not re-litigate them while executing a ste
 Work through the steps in order. Mark a step complete only when its
 verification passed. Update this checklist in the same commit as the step.
 
-- [ ] Step 1 — Data model: `customDeck` column, `Vote.value` as string
-- [ ] Step 2 — API: accept custom deck on create, poll endpoints work on values
+- [x] Step 1 — Data model: `customDeck` column, `Vote.value` as string
+- [x] Step 2 — API: accept custom deck on create, poll endpoints work on values
 - [x] Step 3 — Member view: keep client side rendering, robust card handling
 - [x] Step 4 — Create dialog: custom card set editor
-- [ ] Step 5 — (optional) Docs and regression pass
+- [x] Step 5 — (optional) Docs and regression pass
 
 ## Ground rules for every step (from `AGENTS.md`)
 

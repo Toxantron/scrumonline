@@ -175,6 +175,49 @@ proposals that have not been started.
   `jira/getIssues` dispatches as POST (invalid URL -> 400) and both test
   sessions were wiped via POST.
 
+### Docs and config
+
+- `AGENTS.md`: the model rows describe the shipped custom deck support - the
+  `Vote` row says the value is the card label (not a card-set index) and the
+  `Session` row mentions `customDeck` and the `CUSTOM_CARD_SET` sentinel; the
+  card set note in the configuration section matches.
+- `doc/adr/custom-card-decks.md`: steps 1, 2 and 5 are marked done - the
+  feature shipped (PR #173) and the step-5 doc pass was the `AGENTS.md` fix
+  above; `doc/Developer-Documentation.md` has no card set section, so there
+  was nothing to amend there.
+- `README.md`: removed the dead Gitter badge and the discontinued demo link
+  (scrumpoker.online is shut down and the domain is for sale), replaced the
+  Redmine-plugin YouTube demo reference with the current JIRA/GitHub/GitLab
+  plugins and dropped the statistics tab from the roadmap (it shipped).
+- The docs base (`$src`) is empty by default now and every external docs link
+  is conditional: the cookie notice "Learn more" link, the statistics plugin
+  source links (including the `master.js` row rendering and the "Want more?"
+  footer) disappear when no docs base is configured, so on-prem forks no
+  longer get wrong targets or 404s. This also fixes the cookie notice, which
+  previously joined `$src` with `doc/Cookies.md` without a slash. Setting
+  `$src` in `config.php` re-enables the links. The fork banner is untouched:
+  it is switched by `enable_fork_banner` and points at the upstream repository
+  by design.
+- `.env` is no longer tracked: `.env.example` is the committed template and
+  `.env` is gitignored; the README and `doc/Deployment.md` document the copy
+  step.
+
+### Verification
+
+- `php -l` on the changed PHP files and `node --check` on `master.js` (via a
+  `node:22-slim` container), inside WSL.
+- `docker compose up --build`; the entrypoint skips schema creation on the
+  existing database and regenerates the proxies.
+- End-to-end: session created on a configured set, member joined, poll
+  started, an invalid vote rejected with HTTP 400, a valid vote round-tripped
+  through `poll/current` (closed with consensus) and a vote on the completed
+  poll rejected; the same flow on a custom deck (`S,M,L,XL`, vote `L`, the
+  cardset endpoint resolves the deck); both test sessions wiped afterwards.
+- With the empty default `$src` the home and master pages render without the
+  external links (`data-source-url` empty, no "Learn more"/"Want more?");
+  with a `$src` override the cookie notice and statistics links point at the
+  configured base and disappear again after the override is removed.
+
 ## Follow-up ideas
 
 ### Frontend
@@ -184,23 +227,3 @@ proposals that have not been started.
   `.status`/`.data` error shape) - migrate for consistent error handling.
 - [ ] Bootstrap 3 + glyphicons are EOL; a modern-CSS pass would remove the
   theme leftovers and the `ng-*` era entirely. Bigger effort, plan separately.
-
-### Docs and config
-
-- [ ] AGENTS.md drift: the Vote model row still says "value is the card-set
-  index" (votes now store card labels) and the Session row misses
-  `customDeck`/`CUSTOM_CARD_SET`.
-- [ ] `doc/adr/custom-card-decks.md` still shows steps 1/2/5 as open although
-  the feature shipped (PR #173) - mark it done; its step-5 doc pass is exactly
-  the AGENTS.md item above.
-- [ ] README refresh: the roadmap lists the statistics tab as future (it
-  exists), the workflow section references a Redmine-plugin YouTube demo
-  (plugins are now GitHub/GitLab/JIRA), plus the Gitter badge and demo link.
-- [ ] `$src`-based links (fork banner, cookie notice "Learn more", statistics
-  source links) point at github.com/Toxantron/...; on-prem forks get wrong
-  targets or 404s (the cookie notice's relative fallback 404s because the
-  docroot is `src/`). Make the docs base configurable or drop the external
-  links.
-- [ ] `.env` is committed with dev credentials - fine for local dev, but a
-  `.env.example` plus a gitignored `.env` is the more standard on-prem story
-  (trade-off: out-of-the-box `docker compose up` convenience).
